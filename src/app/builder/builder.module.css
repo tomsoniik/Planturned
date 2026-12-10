@@ -1,341 +1,13 @@
-.panelHint {
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 16px;
-  line-height: 1.5;
-}
-
-.panelSub {
-  margin: 24px 0 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.muted {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* Nagłówek grupy: mała etykieta po lewej, opcjonalna wartość po prawej */
-.groupHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 0 0 8px;
-}
-
-.groupHead h3 {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.groupHead span {
-  font-size: 12px;
-  color: var(--text);
-}
-
-.group {
-  margin-top: 18px;
-}
-
-/* Narzędzia: dwa wiersze-przyciski obok siebie */
-.tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 6px;
-  margin-bottom: 18px;
-}
-
-.toolBtn {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 38px;
-  padding: 0 7px 0 8px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), transform 0.15s var(--ease);
-}
-
-.toolBtn svg {
-  flex-shrink: 0;
-  color: var(--muted);
-}
-
-.toolBtn[data-on] svg {
-  color: var(--accent);
-}
-
-.toolBtn[data-remover][data-on] svg {
-  color: var(--danger);
-}
-
-.toolBtn span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-}
-
-.toolBtn kbd {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  font-size: 10px;
-}
-
-.toolBtn:hover {
-  border-color: var(--line-strong);
-}
-
-.toolBtn:active {
-  transform: scale(0.98);
-}
-
-
-.toolBtn[data-on] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.toolBtn[data-remover][data-on] {
-  background: rgb(229 72 77 / 0.12);
-  border-color: var(--danger);
-}
-
-/* Materiały: same próbki koloru, nazwa wybranego w nagłówku */
-.materials {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.materials button {
-  height: 30px;
-  padding: 0;
-  background: var(--swatch);
-  border: 0;
-  border-radius: var(--r-sm);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 -8px 12px rgb(0 0 0 / 0.18);
-  cursor: pointer;
-  transition: transform 0.15s var(--ease), box-shadow 0.2s var(--ease);
-}
-
-.materials button:hover {
-  transform: translateY(-1px);
-}
-
-.materials button[data-on] {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-}
-
-.materialSwatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
-}
-
-/* Wyszukiwarka */
-.search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 10px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  color: var(--faint);
-  transition: border-color 0.2s var(--ease);
-}
-
-.search:focus-within {
-  border-color: var(--accent);
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  outline: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-}
-
-.search input::placeholder {
-  color: var(--faint);
-}
-
-.search button {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  background: var(--surface-3);
-  border: 0;
-  border-radius: 4px;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-/* Klocki: kafle 3 w rzędzie, ikona z gry na środku */
-.itemsGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.itemCard {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 4px 8px;
-  background: var(--surface-2);
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), transform 0.15s var(--ease);
-}
-
-.itemCard:hover {
-  background: var(--surface-3);
-}
-
-.itemCard:active {
-  transform: scale(0.97);
-}
-
-.itemCard[data-on] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.itemKey {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 3px;
-  font-size: 9px;
-  border-bottom-width: 1px;
-  color: var(--muted);
-  background: var(--surface);
-}
-
-.itemCard[data-on] .itemKey {
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.itemCount {
-  position: absolute;
-  top: 4px;
-  right: 5px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--accent);
-}
-
-.itemThumb {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-}
-
-.itemThumb img {
-  /* stałe wymiary: procenty w komórce grid o auto-wysokości nie ograniczają obrazka */
-  max-width: 44px;
-  max-height: 44px;
-  object-fit: contain;
-}
-
-.itemName {
-  max-width: 100%;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.25;
-  text-align: center;
-  min-height: 2.5em;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-}
-
-.itemCard[data-on] .itemName,
-.itemCard:hover .itemName {
-  color: var(--text);
-}
-
-/* Skróty */
-.hotkeys {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  font-size: 13px;
-}
-
-.hotkeys div {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  align-items: center;
-  gap: 10px;
-}
-
-.hotkeys dt {
-  display: flex;
-  gap: 3px;
-}
-
-.hotkeys dd {
-  margin: 0;
-  color: var(--muted);
-}
-
-/* Płótno 2D: siatka gruba co 120, drobna co 30 jednostek planu */
+/*
+  Plan 2D: gładkie tło (--plan-bg z edytora), klocki rysuje PlanCanvas. Tu tylko podglądy w DOM
+  (stawiany klocek, wklejanie, wypełnianie, kształt), ramki i uchwyty. Podglądy są białe jak klocki na planie.
+*/
 .canvasContainer {
-  /* tło planu 2D: ciemna zieleń (jak trawa nocą), siatka jaśniejsza, żeby było ją widać */
-  --plan-bg: #10261a;
   position: absolute;
   inset: 0;
   overflow: hidden;
   touch-action: none;
   background-color: var(--plan-bg);
-}
-
-/* Siatka na własnej warstwie: przesuwanie widoku zmienia tylko transform, bez ponownego malowania */
-.grid {
-  position: absolute;
-  pointer-events: none;
-  will-change: transform;
-  background-image:
-    linear-gradient(rgb(196 236 178 / 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(196 236 178 / 0.16) 1px, transparent 1px),
-    linear-gradient(rgb(196 236 178 / 0.065) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(196 236 178 / 0.065) 1px, transparent 1px);
 }
 
 .canvasContainer[data-hover="item"][data-mode="select"] {
@@ -382,41 +54,12 @@
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
 }
 
-.hoverMark {
-  filter: brightness(1.2);
-}
-
-.canvasContainer[data-mode="remove"] .hoverMark {
-  filter: none;
-  outline: 2px solid var(--danger);
-}
-
-.selected {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-/* Wzory materiałów na płytach (deski, blacha, cegła) */
-.shapeSquare,
-.shapeTriangle {
-  background-image: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 10px);
-}
-
-.shapeSquare[data-material="metal"],
-.shapeTriangle[data-material="metal"] {
-  background-image:
-    linear-gradient(rgb(0 0 0 / 0.2) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(0 0 0 / 0.2) 1px, transparent 1px);
-  background-size: 30px 30px;
-}
-
 /* Dachy: kreskowanie, widać co pod spodem */
 .placedItem[data-part="roof"],
 .placedItem[data-part="tri_roof"],
 .placedItem[data-part="hole"],
 .placedItem[data-part="tri_hole"] {
-  background-image: repeating-linear-gradient(45deg, rgb(0 0 0 / 0.28) 0 2px, transparent 2px 8px);
-  opacity: 0.8;
+  background-image: repeating-linear-gradient(45deg, rgb(0 0 0 / 0.2) 0 1.5px, transparent 1.5px 8px);
 }
 
 .placedItem[data-part="ramp"] {
@@ -466,16 +109,17 @@
 .shapeBed {
   width: 20px;
   height: 40px;
-  border-radius: 4px;
-  overflow: hidden;
 }
 
-.bedIcon {
-  width: 40px;
-  height: 20px;
-  object-fit: contain;
-  transform: rotate(90deg);
-  pointer-events: none;
+/* poduszka u wezgłowia, jak na planie */
+.shapeBed::before {
+  content: '';
+  position: absolute;
+  left: 2.5px;
+  top: 2.5px;
+  width: 15px;
+  height: 7px;
+  background: rgb(0 0 0 / 0.22);
 }
 
 /* Ściany: rzut z góry, warianty rozpoznawalne po przerwach */
@@ -498,12 +142,12 @@
 }
 
 .placedItem[data-part="garage"] {
-  background: linear-gradient(90deg, var(--c) 0 13%, rgb(255 255 255 / 0.12) 13% 87%, var(--c) 87%);
+  background: linear-gradient(90deg, var(--c) 0 13%, transparent 13% 87%, var(--c) 87%);
   box-shadow: none;
 }
 
 .placedItem[data-part="window"] {
-  background-image: linear-gradient(90deg, transparent 0 35%, rgb(255 255 255 / 0.55) 35% 65%, transparent 65%);
+  background-image: linear-gradient(90deg, transparent 0 35%, rgb(0 0 0 / 0.5) 35% 65%, transparent 65%);
 }
 
 .placedItem[data-part="ramp_wall"] {
@@ -583,23 +227,6 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 2000;
-}
-
-.emptyHint {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-
-.emptyHint p {
-  padding: 10px 14px;
-  background: rgb(17 24 19 / 0.9);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .missing {

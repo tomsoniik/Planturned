@@ -2,14 +2,14 @@
 
 /*
   Samouczek krok po kroku: podświetla element edytora (data-guide="...") i obok niego pokazuje kartę z opisem.
-  Krok bez elementu (albo z elementem schowanym, np. zamknięty inspektor) ma kartę na środku.
+  Krok bez elementu (albo z elementem schowanym) ma kartę na środku.
   Strzałki i Enter przełączają kroki, Esc zamyka. Pierwsze wejście do edytora uruchamia go samo.
 */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, X } from '@phosphor-icons/react';
 import type { GuideStep } from '@/lib/i18n';
 import { useT } from '../I18nProvider';
-import s from './EditorShell.module.css';
+import s from './Planner.module.css';
 
 const SEEN_KEY = (mode: string) => `untmatica:guide:${mode}`;
 

@@ -1,4 +1,5 @@
 import { BED_CLAIM_RADIUS, findDef, getPolygonVertices, isRoofLayer, type BuildItem, type PlacedItem } from '@/lib/builder';
+import { itemColor } from '@/lib/look';
 
 interface Props {
   items: PlacedItem[];
@@ -11,7 +12,7 @@ interface Props {
 const layer = (def: BuildItem) =>
   isRoofLayer(def) ? 4 : def.shape === 'hatch' ? 5 : def.shape === 'pillar' ? 3 : def.shape === 'wall' ? 2 : def.shape === 'bed' ? 1 : 0;
 
-/** Statyczny rzut 2D projektu jako SVG (miniatury, podglądy). */
+/** Statyczny rzut 2D projektu jako SVG (miniatury na liście projektów), białe klocki jak na planie. */
 export default function PlanThumbnail({ items, showClaim = false, className, padding = 24 }: Props) {
   if (items.length === 0) {
     return <svg className={className} viewBox="0 0 100 60" aria-hidden />;
@@ -28,7 +29,6 @@ export default function PlanThumbnail({ items, showClaim = false, className, pad
   });
   const vb = [minX - padding, minY - padding, maxX - minX + padding * 2, maxY - minY + padding * 2];
 
-  const maxFloor = Math.max(...items.map((i) => i.floor || 0));
   const drawable = items
     .map((item) => ({ item, def: findDef(item.itemId) }))
     .filter((d): d is { item: PlacedItem; def: BuildItem } => !!d.def)
@@ -52,8 +52,7 @@ export default function PlanThumbnail({ items, showClaim = false, className, pad
             />
           ))}
       {drawable.map(({ item, def }) => {
-        const fill = item.customColor || def.color;
-        const dim = (item.floor || 0) < maxFloor ? 0.55 : 1;
+        const fill = itemColor(def, item.customColor);
         const rot = `rotate(${item.rotation} ${item.x} ${item.y})`;
 
         switch (def.shape) {
@@ -99,7 +98,7 @@ export default function PlanThumbnail({ items, showClaim = false, className, pad
                 <polygon
                   points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
                   fill={fill}
-                  fillOpacity={dim * (roof ? 0.7 : 1)}
+                  fillOpacity={roof ? 0.85 : 1}
                   stroke="var(--bg)"
                   strokeWidth={1.5}
                 />

@@ -2,13 +2,14 @@
 
 /*
   Plan 2D na jednym <canvas>.
-  Zamiast tysięcy elementów DOM: elementy są grupowane (piętro, warstwa, wygląd), każda grupa to jedna Path2D
+  Zamiast tysięcy elementów DOM: elementy są grupowane (poziom, warstwa, wygląd), każda grupa to jedna Path2D
   budowana tylko przy zmianie planu. Klatka to setTransform widoku i kilkadziesiąt wypełnień.
-  Wzory (słoje, siatka metalu, kreskowanie dachów) to CanvasPattern tworzone raz.
-  Wygląd odtwarza dawne style CSS elementów (builder.module.css).
+  Klocki są białe (lib/look), rozpoznaje się je po kształcie i znakach: kreskowanie dachów, przerwa w ścianie
+  z drzwiami, pas okna, stopnie schodów. Plan jest jedną warstwą: wszystkie poziomy widać naraz.
 */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BED_CLAIM_RADIUS, TRI_H, TRI_R, UNITS_PER_METER, findDef, isClaim, isRoofLayer, planFloor, type BuildItem, type PlacedItem } from '@/lib/builder';
+import { itemColor } from '@/lib/look';
 import { loadProps, usePropsStore } from '@/lib/props';
 
 /** Kolejność warstw w rzucie: płyty, ściany, filary, dachy na wierzchu. */
@@ -27,10 +28,9 @@ export type HoverMode = 'paint' | 'remove';
 interface Props {
   /** Elementy do narysowania (bez aktualnie przeciąganych). */
   items: PlacedItem[];
-  currentFloor: number;
-  showBedAreas: boolean;
   selectedIds: ReadonlySet<string>;
-  hover: { id: string; mode: HoverMode } | null;
+  /** Element pod kursorem przy malowaniu (color: kolor pędzla, '' = biel) albo wyburzaniu. */
+  hover: { id: string; mode: HoverMode; color?: string } | null;
   drag: { items: PlacedItem[]; dx: number; dy: number } | null;
   pan: { x: number; y: number };
   scale: number;
@@ -45,13 +45,7 @@ interface Op {
   dash?: number[];
   alpha: number;
 }
-interface BedImage {
-  m: DOMMatrix;
-  alpha: number;
-}
-
-const LOWER_FLOOR_ALPHA = 0.22;
-const ROOF_ALPHA = 0.8;
+const ROOF_ALPHA = 0.86;
 const DARK = (a: number) => `rgba(0,0,0,${a})`;
 const LIGHT = (a: number) => `rgba(255,255,255,${a})`;
 
@@ -116,6 +110,7 @@ const buildShapes = () => ({
   })(),
   bed: centered(10, 20),
   bedInset: centered(9.5, 19.5),
+  pillow: rectPath(-7.5, -17.5, 15, 7),
 });
 let shapesCache: ReturnType<typeof buildShapes> | null = null;
 const shapes = () => (shapesCache ??= buildShapes());
@@ -150,24 +145,16 @@ function boxPath(def: BuildItem, grow: number): Path2D {
 
 // --- Wzory: kafelek rysowany raz, potem tylko powtarzany ---
 
-type PatternKind = 'wood' | 'metal' | 'roof' | 'rampart';
+type PatternKind = 'roof' | 'rampart';
 const patternCache = new Map<string, CanvasPattern | null>();
 
 function tile(kind: PatternKind): HTMLCanvasElement {
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
-  if (kind === 'wood') {
-    // pionowe słoje: 1 jednostka ciemna co 10
-    c.width = 10; c.height = 10;
-    g.fillStyle = DARK(0.16); g.fillRect(0, 0, 1, 10);
-  } else if (kind === 'metal') {
-    // siatka blachy co 30
-    c.width = 30; c.height = 30;
-    g.fillStyle = DARK(0.2); g.fillRect(0, 0, 30, 1); g.fillRect(0, 0, 1, 30);
-  } else if (kind === 'roof') {
-    // kreskowanie dachu: pas 2 jednostki co 8 (obracany o -45°)
+  if (kind === 'roof') {
+    // kreskowanie dachu: pas 1,5 jednostki co 8 (obracany o -45°)
     c.width = 8; c.height = 8;
-    g.fillStyle = DARK(0.28); g.fillRect(0, 0, 2, 8);
+    g.fillStyle = DARK(0.2); g.fillRect(0, 0, 1.5, 8);
   } else {
     // murek: przerwy 2 jednostki co 8
     c.width = 8; c.height = 8;
@@ -223,15 +210,14 @@ function itemMatrix(item: PlacedItem, dx = 0, dy = 0) {
   return new DOMMatrix().translate(item.x + dx, item.y + dy).rotate(item.rotation);
 }
 
-function addItem(batch: Batch, beds: BedImage[], item: PlacedItem, def: BuildItem, alpha: number, canvasColor: string) {
+function addItem(batch: Batch, item: PlacedItem, def: BuildItem, alpha: number, canvasColor: string, m = itemMatrix(item)) {
   const SHAPES = shapes();
-  const m = itemMatrix(item);
-  const c = item.customColor || def.color;
+  const c = itemColor(def, item.customColor);
   const part = def.part;
   const roofLike = part === 'roof' || part === 'tri_roof' || part === 'hole' || part === 'tri_hole';
   const a = roofLike ? alpha * ROOF_ALPHA : alpha;
   const rot = item.rotation;
-  const inset = { stroke: DARK(0.35), lineWidth: 1, alpha: a };
+  const inset = { stroke: DARK(0.4), lineWidth: 1, alpha: a };
 
   switch (def.shape) {
     case 'square': {
@@ -249,8 +235,7 @@ function addItem(batch: Batch, beds: BedImage[], item: PlacedItem, def: BuildIte
           g.addColorStop(0, DARK(0.45)); g.addColorStop(1, LIGHT(0.25));
           const path = new Path2D(); path.addPath(SHAPES.square, m);
           batch.addLoose({ path, fill: g, alpha: a });
-        } else if (def.material === 'metal') batch.add(DETAIL, `metal:${rot}`, SHAPES.square, m, { fill: pattern('metal', rot) ?? c, alpha: a });
-        else batch.add(DETAIL, `wood:${rot}`, SHAPES.square, m, { fill: pattern('wood', rot) ?? c, alpha: a });
+        }
         if (part === 'hole') {
           batch.add(CUT, 'hole-outline', SHAPES.holeCutOutline, m, { fill: DARK(0.5), alpha: a });
           // otwór kryje dach w całości (dawniej przezroczystość działała na cały element naraz)
@@ -263,8 +248,6 @@ function addItem(batch: Batch, beds: BedImage[], item: PlacedItem, def: BuildIte
     case 'triangle': {
       batch.add(BODY, `tri:${c}`, SHAPES.tri, m, { fill: c, alpha: a });
       if (roofLike) batch.add(DETAIL, `troof:${rot}`, SHAPES.tri, m, { fill: pattern('roof', rot) ?? DARK(0.1), alpha: a });
-      else if (def.material === 'metal') batch.add(DETAIL, `tmetal:${rot}`, SHAPES.tri, m, { fill: pattern('metal', rot) ?? c, alpha: a });
-      else batch.add(DETAIL, `twood:${rot}`, SHAPES.tri, m, { fill: pattern('wood', rot) ?? c, alpha: a });
       if (part === 'tri_hole') batch.add(CUT, 'tri-cut', SHAPES.triHoleCut, m, { fill: canvasColor, alpha });
       batch.add(INSET, 'tri-inset', SHAPES.triInset, m, inset);
       break;
@@ -277,8 +260,8 @@ function addItem(batch: Batch, beds: BedImage[], item: PlacedItem, def: BuildIte
       } else if (part === 'doorway') {
         batch.add(BODY, `door:${c}`, SHAPES.doorway, m, { fill: c, alpha: a });
       } else if (part === 'garage') {
+        batch.add(OUTLINE, 'garage-mid', SHAPES.garageMiddle, m, { stroke: c, lineWidth: 1, dash: [2, 2], alpha: a });
         batch.add(BODY, `garage:${c}`, SHAPES.garageSides, m, { fill: c, alpha: a });
-        batch.add(DETAIL, 'garage-mid', SHAPES.garageMiddle, m, { fill: LIGHT(0.12), alpha: a });
       } else if (part === 'ramp_wall') {
         const p0 = m.transformPoint({ x: -30, y: 0 }), p1 = m.transformPoint({ x: 30, y: 0 });
         const g = document.createElement('canvas').getContext('2d')!.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
@@ -288,7 +271,7 @@ function addItem(batch: Batch, beds: BedImage[], item: PlacedItem, def: BuildIte
       } else {
         batch.add(OUTLINE, 'wall-outline', SHAPES.wallOutline, m, { fill: DARK(0.5), alpha: a });
         batch.add(BODY, `wall:${c}`, SHAPES.wall, m, { fill: c, alpha: a });
-        if (part === 'window') batch.add(CUT, 'window', SHAPES.windowBand, m, { fill: LIGHT(0.55), alpha: a });
+        if (part === 'window') batch.add(CUT, 'window', SHAPES.windowBand, m, { fill: DARK(0.5), alpha: a });
       }
       break;
     }
@@ -306,12 +289,12 @@ function addItem(batch: Batch, beds: BedImage[], item: PlacedItem, def: BuildIte
     }
     case 'bed': {
       batch.add(BODY, `bed:${c}`, SHAPES.bed, m, { fill: c, alpha: a });
+      batch.add(CUT, 'pillow', SHAPES.pillow, m, { fill: DARK(0.22), alpha: a });
       batch.add(INSET, 'bed-inset', SHAPES.bedInset, m, inset);
-      beds.push({ m, alpha: a });
       break;
     }
     case 'prop': {
-      // rekwizyt: obrys w rozmiarze modelu, kolor dominujący z gry
+      // rekwizyt (ze starszych projektów): obrys w rozmiarze modelu
       const [hw, hh] = propHalf(def);
       const body = centered(hw, hh);
       batch.add(BODY, `prop:${c}`, body, m, { fill: c, alpha: a * 0.85 });
@@ -322,40 +305,43 @@ function addItem(batch: Batch, beds: BedImage[], item: PlacedItem, def: BuildIte
 }
 
 interface Scene {
-  claims: Op[];
   ops: Op[];
-  beds: BedImage[];
 }
 
-function buildScene(items: PlacedItem[], floor: number, showBedAreas: boolean, colors: Colors): Scene {
-  // piętro, potem warstwa (jak dawny z-index: warstwa + piętro * 40); wyższe piętra ukryte
+/** Zasięg łóżka (koło claimu) tylko dla zaznaczonych łóżek: zawsze widoczny zasłaniał cały plan. */
+function buildClaims(items: PlacedItem[], selectedIds: ReadonlySet<string>, colors: Colors): Op[] {
+  const path = new Path2D();
+  let any = false;
+  for (const item of items) {
+    if (!selectedIds.has(item.id)) continue;
+    const def = findDef(item.itemId);
+    if (!def || !isClaim(def)) continue;
+    path.moveTo(item.x + BED_CLAIM_RADIUS, item.y);
+    path.arc(item.x, item.y, BED_CLAIM_RADIUS, 0, Math.PI * 2);
+    any = true;
+  }
+  return any
+    ? [
+        { path, fill: `rgba(${colors.accentRgb},0.05)`, alpha: 1 },
+        { path, stroke: `rgba(${colors.accentRgb},0.5)`, lineWidth: 1.5, dash: [8, 6], alpha: 1 },
+      ]
+    : [];
+}
+
+function buildScene(items: PlacedItem[], colors: Colors): Scene {
+  // poziom, potem warstwa (warstwa + poziom * 40): wyższy poziom leży na wierzchu niższego
   const buckets = new Map<number, Batch>();
-  const beds: BedImage[] = [];
-  const claimPath = new Path2D();
-  let anyClaim = false;
   for (const item of items) {
     const f = planFloor(item);
-    if (f > floor) continue;
     const def = findDef(item.itemId);
     if (!def) continue;
     const z = f * 40 + layerOf(def);
     let batch = buckets.get(z);
     if (!batch) buckets.set(z, (batch = new Batch()));
-    addItem(batch, beds, item, def, f < floor ? LOWER_FLOOR_ALPHA : 1, colors.canvas);
-    if (isClaim(def) && showBedAreas && f === floor) {
-      claimPath.moveTo(item.x + BED_CLAIM_RADIUS, item.y);
-      claimPath.arc(item.x, item.y, BED_CLAIM_RADIUS, 0, Math.PI * 2);
-      anyClaim = true;
-    }
+    addItem(batch, item, def, 1, colors.canvas);
   }
   const ops = [...buckets.entries()].sort((a, b) => a[0] - b[0]).flatMap(([, batch]) => batch.ops());
-  const claims: Op[] = anyClaim
-    ? [
-        { path: claimPath, fill: `rgba(${colors.accentRgb},0.06)`, alpha: 1 },
-        { path: claimPath, stroke: `rgba(${colors.accentRgb},0.45)`, lineWidth: 2, dash: [8, 6], alpha: 1 },
-      ]
-    : [];
-  return { claims, ops, beds };
+  return { ops };
 }
 
 interface Colors {
@@ -365,11 +351,12 @@ interface Colors {
   danger: string;
 }
 
-function readColors(): Colors {
-  const s = getComputedStyle(document.documentElement);
+/** Kolory z CSS (--plan-bg ustawia edytor na swoim kontenerze, dlatego czytamy je z płótna). */
+function readColors(el: Element): Colors {
+  const s = getComputedStyle(el);
   const v = (name: string, fallback: string) => s.getPropertyValue(name).trim() || fallback;
   return {
-    canvas: v('--canvas', '#0e140f'),
+    canvas: v('--plan-bg', '#16181b'),
     accent: v('--accent', '#8dc46f'),
     accentRgb: v('--accent-rgb', '141 196 111').split(/\s+/).join(','),
     danger: v('--danger', '#e5484d'),
@@ -394,31 +381,41 @@ function drawOps(ctx: CanvasRenderingContext2D, ops: Op[]) {
   ctx.setLineDash([]);
 }
 
-export default function PlanCanvas({ items, currentFloor, showBedAreas, selectedIds, hover, drag, pan, scale }: Props) {
+/**
+ * Pojedynczy klocek na małym płótnie (paleta klocków): ten sam rysunek co na planie, środek w środku płótna.
+ * unitsPx: ile pikseli CSS na jednostkę planu (stała dla wszystkich klocków, żeby było widać proporcje).
+ */
+export function drawPiece(el: HTMLCanvasElement, def: BuildItem, bg: string, unitsPx: number) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = el.clientWidth, h = el.clientHeight;
+  el.width = Math.round(w * dpr);
+  el.height = Math.round(h * dpr);
+  const ctx = el.getContext('2d');
+  if (!ctx) return;
+  const batch = new Batch();
+  // trójkąt ma środek w centroidzie, na podglądzie wyrównujemy środek jego wysokości
+  const dy = def.shape === 'triangle' ? TRI_R - TRI_H / 2 : 0;
+  addItem(batch, { id: 'preview', itemId: def.id, x: 0, y: 0, rotation: 0 }, def, 1, bg, new DOMMatrix().translate(0, -dy));
+  ctx.setTransform(dpr * unitsPx, 0, 0, dpr * unitsPx, (dpr * w) / 2, (dpr * h) / 2);
+  drawOps(ctx, batch.ops());
+}
+
+export default function PlanCanvas({ items, selectedIds, hover, drag, pan, scale }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, dpr: 1 });
   const [colors, setColors] = useState<Colors | null>(null);
-  const [bedIcon, setBedIcon] = useState<HTMLImageElement | null>(null);
 
   // Rozmiar płótna = rozmiar kontenera × devicePixelRatio (ostre krawędzie na ekranach HiDPI)
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setColors(readColors());
+    setColors(readColors(el));
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect();
       setSize({ w: Math.round(r.width), h: Math.round(r.height), dpr: window.devicePixelRatio || 1 });
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const def = findDef('bed');
-    if (!def) return;
-    const img = new Image();
-    img.onload = () => setBedIcon(img);
-    img.src = def.icon;
   }, []);
 
   // Rekwizyty (drzwi, drabiny, skrzynie): definicje dochodzą z eksportu gry, po wczytaniu plan rysuje się od nowa
@@ -428,29 +425,35 @@ export default function PlanCanvas({ items, currentFloor, showBedAreas, selected
   }, []);
 
   const scene = useMemo(
-    () => (colors ? buildScene(items, currentFloor, showBedAreas, colors) : null),
+    () => (colors ? buildScene(items, colors) : null),
     // propsReady: findDef zna rekwizyty dopiero po wczytaniu listy
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, currentFloor, showBedAreas, colors, propsReady],
+    [items, colors, propsReady],
   );
 
-  // Zaznaczenie: jeden obrys na wszystkie zaznaczone elementy bieżącego piętra
+  const claims = useMemo(
+    () => (colors && selectedIds.size ? buildClaims(items, selectedIds, colors) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, selectedIds, colors, propsReady],
+  );
+
+  // Zaznaczenie: jeden obrys na wszystkie zaznaczone elementy
   const selection = useMemo(() => {
     if (selectedIds.size === 0) return null;
     const path = new Path2D();
     for (const item of items) {
-      if (!selectedIds.has(item.id) || planFloor(item) !== currentFloor) continue;
+      if (!selectedIds.has(item.id)) continue;
       const def = findDef(item.itemId);
       if (def) path.addPath(boxPath(def, 2), itemMatrix(item));
     }
     return path;
-  }, [items, selectedIds, currentFloor]);
+  }, [items, selectedIds]);
 
   // Przeciągane elementy: osobna mała scena, budowana raz na początku przeciągania i rysowana z przesunięciem
   const dragItems = drag?.items ?? null;
   const dragScene = useMemo(
-    () => (colors && dragItems ? buildScene(dragItems, currentFloor, false, colors) : null),
-    [dragItems, currentFloor, colors],
+    () => (colors && dragItems ? buildScene(dragItems, colors) : null),
+    [dragItems, colors],
   );
   const dragOutline = useMemo(() => {
     if (!dragItems) return null;
@@ -462,15 +465,19 @@ export default function PlanCanvas({ items, currentFloor, showBedAreas, selected
     return path;
   }, [dragItems]);
 
-  const hoverPath = useMemo(() => {
-    if (!hover) return null;
+  // Pod kursorem: przy malowaniu klocek w kolorze pędzla, przy wyburzaniu czerwony obrys
+  const hoverOps = useMemo((): Op[] | null => {
+    if (!hover || !colors) return null;
     const item = items.find((i) => i.id === hover.id);
     const def = item && findDef(item.itemId);
     if (!item || !def) return null;
-    const path = new Path2D();
-    path.addPath(boxPath(def, hover.mode === 'remove' ? 1 : 0), itemMatrix(item));
-    return path;
-  }, [hover, items]);
+    const outline = new Path2D();
+    outline.addPath(boxPath(def, hover.mode === 'remove' ? 1 : 1.5), itemMatrix(item));
+    if (hover.mode === 'remove') return [{ path: outline, stroke: colors.danger, lineWidth: 2, alpha: 1 }];
+    const batch = new Batch();
+    addItem(batch, { ...item, customColor: hover.color || undefined }, def, 1, colors.canvas);
+    return [...batch.ops(), { path: outline, stroke: colors.accent, lineWidth: 1.5, alpha: 1 }];
+  }, [hover, items, colors]);
 
   // Rysowanie: raz na klatkę, niezależnie od liczby zmian stanu w tej klatce
   const frame = useRef(0);
@@ -491,27 +498,11 @@ export default function PlanCanvas({ items, currentFloor, showBedAreas, selected
       const view = new DOMMatrix([dpr * scale, 0, 0, dpr * scale, dpr * pan.x, dpr * pan.y]);
       ctx.setTransform(view);
 
-      drawOps(ctx, scene.claims);
+      drawOps(ctx, claims);
       drawOps(ctx, scene.ops);
-      if (bedIcon) {
-        for (const bed of scene.beds) {
-          ctx.globalAlpha = bed.alpha;
-          ctx.setTransform(view.multiply(bed.m).rotate(90));
-          ctx.drawImage(bedIcon, -20, -10, 40, 20);
-        }
-        ctx.globalAlpha = 1;
-        ctx.setTransform(view);
-      }
 
       if (selection) drawOps(ctx, [{ path: selection, stroke: colors.accent, lineWidth: 2, alpha: 1 }]);
-
-      if (hoverPath && hover) {
-        drawOps(ctx, [
-          hover.mode === 'remove'
-            ? { path: hoverPath, stroke: colors.danger, lineWidth: 2, alpha: 1 }
-            : { path: hoverPath, fill: LIGHT(0.2), alpha: 1 },
-        ]);
-      }
+      if (hoverOps) drawOps(ctx, hoverOps);
 
       if (drag && dragScene) {
         const moved = view.translate(drag.dx, drag.dy);
@@ -522,7 +513,7 @@ export default function PlanCanvas({ items, currentFloor, showBedAreas, selected
       }
     });
     return () => cancelAnimationFrame(frame.current);
-  }, [scene, selection, hoverPath, hover, drag, dragScene, dragOutline, pan, scale, size, colors, bedIcon]);
+  }, [scene, claims, selection, hoverOps, drag, dragScene, dragOutline, pan, scale, size, colors]);
 
   return <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} aria-hidden />;
 }

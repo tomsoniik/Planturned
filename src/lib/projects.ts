@@ -11,8 +11,6 @@ export interface Project {
   site?: Site;
   /** Stare ustawienia sceny z usuniętego widoku 3D; skybase przenosimy na piętra przy wczytaniu. */
   scene?: SceneSettings;
-  /** Pasek 9 slotów (id elementów, null = pusty). Brak: domyślny pasek. */
-  hotbar?: (string | null)[];
   createdAt: string;
   updatedAt: string;
 }
@@ -76,7 +74,6 @@ export function createProject(partial: Partial<Project> = {}): Project {
     items: partial.items || [],
     site: partial.site,
     scene: partial.scene,
-    hotbar: partial.hotbar,
     createdAt: now,
     updatedAt: now,
   };
@@ -107,7 +104,6 @@ export function exportProject(project: Project) {
     items: project.items,
     site: project.site,
     scene: project.scene,
-    hotbar: project.hotbar,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -131,6 +127,5 @@ export async function importProjectFile(file: File): Promise<Project> {
     items: items as PlacedItem[],
     site: data?.site,
     scene: data?.scene,
-    hotbar: Array.isArray(data?.hotbar) ? data.hotbar : undefined,
   });
 }

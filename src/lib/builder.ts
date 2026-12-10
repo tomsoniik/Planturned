@@ -1,9 +1,8 @@
 /*
   Model klocków Untmatica.
 
-  Struktury, ID, kolory, receptury i wymiary pochodzą z plików gry Unturned
-  (Bundles/Items/Structures/*.dat i modele z core.masterbundle, patrz scripts/export_game_data.py).
-  Ikony: SilKsPlugins/UnturnedImages (folder vanilla), zapisane w public/unturned/items/<id>.png.
+  Struktury i ich ID pochodzą z gry Unturned (Bundles/Items/Structures), wymiary rekwizytów
+  z eksportu gry (scripts/export_game_data.py). Na planie wszystkie klocki są białe (lib/look).
 
   Układ planu: 1 pole podłogi = 60 jednostek = 6 m (10 jednostek na metr). Poziom (floor): wysokość / 4,5 m
   względem punktu odniesienia projektu. Na planie to pełne piętra 0..N; stare projekty z usuniętego widoku 3D
@@ -28,25 +27,10 @@ export interface BuildItem {
   shape: Shape;
   part?: PartId;
   material?: MaterialId;
-  /** ID przedmiotu w Unturned (ikona, model). */
+  /** ID przedmiotu w Unturned. */
   gameId?: number;
-  icon: string;
-  color: string;
-  /** Koszt jednego craftu (z pliku .dat). */
-  /** Składniki jednego craftu: ID przedmiotu z gry -> ilość. */
-  costs: Record<string, number>;
-  /** Ile sztuk daje jeden craft (domyślnie 1). */
-  craftYield?: number;
-  /** Rekwizyt bez przepisu (tylko z łupów albo od handlarza): w Materiałach liczony osobno. */
-  noRecipe?: boolean;
   /** Drzwi, bramy, okiennice: wysokość pivotu prefabu nad spodem modelu (stawiany w slocie otworu). */
   pivot?: number;
-  /** Armor_Tier z pliku gry (kalkulator raidu); brak = według nazwy, jak w grze. */
-  armor?: 'low' | 'high';
-  /** Wytrzymałość w grze (Health z pliku .dat). */
-  health?: number;
-  /** Rekwizyt (barykada z gry): kategoria w oknie klocków. */
-  category?: string;
   /** Nazwa po polsku (rekwizyty, propCatalog); bez niej obie wersje pokazują `name`. */
   namePl?: string;
   /** Rekwizyt: wymiary modelu w metrach [szerokość X, wysokość, głębokość Z]. */
@@ -71,30 +55,13 @@ export const SIDE = 60;
 export const TRI_R = (SIDE * Math.sqrt(3)) / 6;
 export const TRI_H = (SIDE * Math.sqrt(3)) / 2;
 export const BED_CLAIM_RADIUS = 270;
-export const FLOORS = [0, 1, 2, 3];
 /** Jednostki planu na metr. */
 export const UNITS_PER_METER = 10;
 /** Wysokość poziomu w grze (od podłogi do dachu), w metrach. */
 export const LEVEL_HEIGHT = 4.5;
 
-export const iconUrl = (gameId: number) => `/unturned/items/${gameId}.png`;
-
-export interface MaterialInfo {
-  id: MaterialId;
-  name: string;
-  /** Kolor z tekstury modelu w grze. */
-  color: string;
-}
-
-export const MATERIALS: MaterialInfo[] = [
-  { id: 'maple', name: 'Klon', color: '#917f6d' },
-  { id: 'birch', name: 'Brzoza', color: '#aaa596' },
-  { id: 'pine', name: 'Sosna', color: '#604d3b' },
-  { id: 'metal', name: 'Metal', color: '#919191' },
-  { id: 'brick', name: 'Cegła', color: '#933c3a' },
-];
-
-export const materialInfo = (id?: MaterialId) => MATERIALS.find((m) => m.id === id);
+/** Materiały z gry: na planie wyglądają tak samo, zostają w id klocków (np. metal_wall) ze starszych projektów. */
+export const MATERIALS: MaterialId[] = ['maple', 'birch', 'pine', 'metal', 'brick'];
 
 interface PartInfo {
   id: PartId;
@@ -102,7 +69,6 @@ interface PartInfo {
   shape: Shape;
 }
 
-/** Kolejność = kolejność w przyborniku i pod klawiszami 1-9. */
 export const PARTS: PartInfo[] = [
   { id: 'floor', name: 'Podłoga', shape: 'square' },
   { id: 'wall', name: 'Ściana', shape: 'wall' },
@@ -137,56 +103,11 @@ const GAME_IDS: Record<MaterialId, Partial<Record<PartId, number>>> = {
   },
 };
 
-// Receptury z plików .dat gry (pierwszy blueprint, wynik 1 sztuka).
-const WOOD_LOGS: Record<PartId, number> = {
-  floor: 3, tri_floor: 2, roof: 3, tri_roof: 2, hole: 3, tri_hole: 2, stairs: 3, ramp: 3,
-  wall: 3, doorway: 3, window: 3, garage: 3, rampart: 3, ramp_wall: 3,
-  pillar: 2, post: 1, hatch: 0,
-};
-const METAL_SHEETS: Record<PartId, number> = {
-  floor: 5, tri_floor: 3, roof: 5, tri_roof: 3, hole: 5, tri_hole: 3, stairs: 5, ramp: 5,
-  wall: 5, doorway: 5, window: 5, garage: 5, rampart: 5, ramp_wall: 5,
-  pillar: 3, post: 3, hatch: 1,
-};
-const BRICKS: Record<PartId, number> = {
-  floor: 3, tri_floor: 2, roof: 3, tri_roof: 3, hole: 3, tri_hole: 3, stairs: 3, ramp: 3,
-  wall: 3, doorway: 3, window: 3, garage: 3, rampart: 3, ramp_wall: 3,
-  pillar: 2, post: 1, hatch: 0,
-};
-
-// ID surowców z gry (klucze BuildItem.costs, okno Materiały)
-const LOG: Record<'maple' | 'birch' | 'pine', string> = { maple: '39', birch: '37', pine: '41' };
-const PLANK: Record<'maple' | 'birch' | 'pine', string> = { maple: '61', birch: '62', pine: '63' };
-const METAL_SCRAP = '67', METAL_SHEET = '68', BRICKS_ID = '74';
-
-function recipe(material: MaterialId, part: PartId): Record<string, number> {
-  if (material === 'metal') {
-    if (part === 'hatch') return { [METAL_SHEET]: 1, [METAL_SCRAP]: 2 };
-    return { [METAL_SHEET]: METAL_SHEETS[part] };
-  }
-  if (material === 'brick') return { [BRICKS_ID]: BRICKS[part] };
-  if (part === 'hatch') return { [PLANK[material]]: 4, [METAL_SCRAP]: 1 };
-  return { [LOG[material]]: WOOD_LOGS[part] };
-}
-
-// Wytrzymałość z plików .dat: [płyty, ściany/filary/słupki].
-const HEALTH: Record<MaterialId, [number, number]> = {
-  maple: [500, 400],
-  birch: [450, 350],
-  pine: [550, 450],
-  metal: [1300, 1100],
-  brick: [1850, 1650],
-};
-const HATCH_HEALTH: Partial<Record<MaterialId, number>> = { maple: 350, birch: 300, pine: 400, metal: 900 };
-
 export const REMOVER: BuildItem = {
   id: 'remover_tool',
   name: 'Wyburzanie',
   shape: 'remover',
   gameId: 276,
-  icon: iconUrl(276),
-  color: '#e5484d',
-  costs: {},
 };
 
 export const BED: BuildItem = {
@@ -194,52 +115,20 @@ export const BED: BuildItem = {
   name: 'Łóżko (claim)',
   shape: 'bed',
   gameId: 288,
-  icon: iconUrl(288),
-  color: '#c8473f',
-  costs: {},
-  // czarny śpiwór nie ma przepisu w grze (łupy)
-  noRecipe: true,
 };
 
 const STRUCTURES: BuildItem[] = MATERIALS.flatMap((m) =>
-  PARTS.filter((p) => GAME_IDS[m.id][p.id] !== undefined).map((p) => {
-    const gameId = GAME_IDS[m.id][p.id]!;
-    const slab = p.shape === 'square' || p.shape === 'triangle';
-    return {
-      id: `${m.id}_${p.id}`,
-      name: `${p.name} (${m.name.toLowerCase()})`,
-      shape: p.shape,
-      part: p.id,
-      material: m.id,
-      gameId,
-      icon: iconUrl(gameId),
-      color: m.color,
-      costs: recipe(m.id, p.id),
-      health: p.id === 'hatch' ? HATCH_HEALTH[m.id] : HEALTH[m.id][slab ? 0 : 1],
-    };
-  }),
+  PARTS.filter((p) => GAME_IDS[m][p.id] !== undefined).map((p) => ({
+    id: `${m}_${p.id}`,
+    name: p.name,
+    shape: p.shape,
+    part: p.id,
+    material: m,
+    gameId: GAME_IDS[m][p.id]!,
+  })),
 );
 
 export const BUILD_ITEMS: BuildItem[] = [REMOVER, BED, ...STRUCTURES];
-
-export const itemsForMaterial = (material: MaterialId) => STRUCTURES.filter((s) => s.material === material);
-
-/** Pasek szybkiego wyboru: 9 slotów, w każdym id elementu albo null (pusty). */
-export const HOTBAR_SIZE = 9;
-export type Hotbar = (string | null)[];
-
-/** Domyślny pasek nowego projektu: pierwsze elementy klonu, jak dawne klawisze 1-9. */
-export const defaultHotbar = (): Hotbar => itemsForMaterial('maple').slice(0, HOTBAR_SIZE).map((i) => i.id);
-
-/** Pasek z zapisu: zawsze 9 slotów, nieznane id jako puste. */
-export const normalizeHotbar = (saved: unknown): Hotbar => {
-  if (!Array.isArray(saved)) return defaultHotbar();
-  return Array.from({ length: HOTBAR_SIZE }, (_, i) => {
-    const v = saved[i];
-    // rekwizyty wczytują się z eksportu gry później niż pasek: ich id zostają
-    return typeof v === 'string' && (findDef(v) || isPropId(v)) ? normalizeItemId(v) : null;
-  });
-};
 
 /** Stare identyfikatory z pierwszej wersji buildera. */
 const LEGACY_IDS: Record<string, string> = {
@@ -442,8 +331,6 @@ export function computePlacement({ def, items, cursor, floor, turn }: PlacementI
   const at = (level: number) => (base = { ...base, floor: level });
   // poziomy porównywane po zaokrągleniu do pięter
   const same = (a: number, b: number) => Math.round(a) === Math.round(b);
-  // Podłogi stawia się tylko na parterze; wyższe kondygnacje to dachy poziomu niżej.
-  const groundOnly = isFloorPart(def) && floor > 0;
   const freeRotation = def.shape === 'triangle' ? (turn * 60) % 360 : def.shape === 'wall' ? (turn * 90) % 360 : (turn * 90) % 360;
 
   // Płyty, na których stoją ściany/filary na tym poziomie, oraz sąsiednie płyty tej samej warstwy.
@@ -566,7 +453,7 @@ export function computePlacement({ def, items, cursor, floor, turn }: PlacementI
     }
   }
 
-  return { preview, valid: !groundOnly && isPlacementValid(def, preview, items), snapPoint };
+  return { preview, valid: isPlacementValid(def, preview, items), snapPoint };
 }
 
 /** Czy element da się wypełniać obszarem (Ctrl + przeciągnięcie w 2D). */
@@ -948,8 +835,6 @@ export function computeShape({ opts, items, box, floor }: {
     const rotation = normalizeAngle(t.rotation + box.rotation) % (t.shape === 'square' ? 90 : 120);
     return { def, item: { id: `shape-${i}`, itemId: def.id, floor, x: round3(p.x), y: round3(p.y), rotation: round3(rotation) } };
   });
-  // w 2D podłogi stoją tylko na parterze (wyżej są dachy poziomu niżej), jak przy zwykłym stawianiu
-  if (!roof && floor > 0) return { items: [], total: placed.length };
 
   // sprawdzanie kolizji tylko z sąsiadami: siatka kubełków większych niż zasięg sprawdzania (80 j.)
   const CELL = 90;
@@ -1226,36 +1111,10 @@ export function computePaste({ clip, items, cursor, floor, turn }: {
       const d = findDef(o.itemId);
       return !!d && isDuplicate(p, def, o, d);
     })) return;
-    const groundOnly = isFloorPart(def) && (p.floor || 0) > 0;
-    if (groundOnly || !isValid(def, p, items) || wallMissingPillars(def, p, support) || !roofSupported(def, p, support)) invalid.add(i.id);
+    if (!isValid(def, p, items) || wallMissingPillars(def, p, support) || !roofSupported(def, p, support)) invalid.add(i.id);
     out.push(p);
   });
   return { items: out, invalid, valid: out.length > 0 && invalid.size === 0, snapPoint };
-}
-
-// --- Koszty ---
-
-/**
- * Surowce na zbudowanie elementów: suma przepisów (craft daje `craftYield` sztuk, więc liczymy pełne crafty).
- * `loot`: ile elementów nie ma przepisu (trzeba je znaleźć albo kupić).
- */
-export function computeMaterials(items: PlacedItem[]) {
-  const counts: Record<string, number> = {};
-  items.forEach((item) => {
-    const def = findDef(item.itemId);
-    if (def) counts[def.id] = (counts[def.id] || 0) + 1;
-  });
-  const totals: Record<string, number> = {};
-  let loot = 0;
-  Object.entries(counts).forEach(([id, count]) => {
-    const def = findDef(id)!;
-    if (def.noRecipe) loot += count;
-    const crafts = Math.ceil(count / (def.craftYield || 1));
-    Object.entries(def.costs).forEach(([mat, qty]) => {
-      if (qty > 0) totals[mat] = (totals[mat] || 0) + qty * crafts;
-    });
-  });
-  return { totals, loot };
 }
 
 /**

@@ -1,0 +1,830 @@
+/*
+  Edytor planu: plan na cały ekran, na nim pływające panele.
+    lewy górny róg: powrót, nazwa, stan zapisu
+    prawy górny róg: cofnij, ponów, Pomoc, menu (eksport, skróty, język, wyczyść)
+    lewa krawędź: paleta klocków
+    dół, środek: narzędzia i opcje bieżącego narzędzia, nad nimi podpowiedź
+    prawy dolny róg: zoom
+  Grafit zamiast zieleni reszty strony: na neutralnym tle białe klocki i kolory malowania czyta się bez przekłamań.
+  Zaokrąglenia: panele 12px, przyciski i kafelki 8px, próbki koloru 6px.
+*/
+.root {
+  --plan-bg: #15171a;
+  --pane: rgb(28 30 34 / 0.94);
+  --pane-solid: #1c1e22;
+  --tile: #222429;
+  --tile-hover: #2a2d33;
+  --edge: rgb(255 255 255 / 0.07);
+  --edge-2: rgb(255 255 255 / 0.13);
+  --ink: #eceef1;
+  /* 7:1 i 5:1 na --pane-solid */
+  --ink-2: #b0b6be;
+  --ink-3: #8f96a0;
+  --hover: rgb(255 255 255 / 0.06);
+  --press: rgb(255 255 255 / 0.1);
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.32);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--plan-bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.root kbd {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid var(--edge-2);
+  border-bottom-width: 1px;
+  border-radius: 4px;
+  color: var(--ink-2);
+  font-size: 10.5px;
+}
+
+/* --- Panele i przyciski --- */
+
+.pane {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pane {
+    background: var(--pane-solid);
+    backdrop-filter: none;
+  }
+}
+
+.btn,
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease), transform 0.12s var(--ease);
+}
+
+.iconBtn {
+  width: 36px;
+  padding: 0;
+}
+
+.btn:hover,
+.iconBtn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.btn:active,
+.iconBtn:active {
+  background: var(--press);
+  transform: scale(0.97);
+}
+
+.btn:disabled,
+.iconBtn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.btn[data-on],
+.iconBtn[data-on] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.btn[data-danger][data-on],
+.iconBtn[data-danger][data-on] {
+  background: rgb(229 72 77 / 0.14);
+  color: var(--danger-text);
+}
+
+.btn:focus-visible,
+.iconBtn:focus-visible,
+.tile:focus-visible,
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sep {
+  flex-shrink: 0;
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--edge-2);
+}
+
+/* Podpis po najechaniu (data-tip), domyślnie nad elementem */
+.root [data-tip] {
+  position: relative;
+}
+
+.root [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 4px);
+  padding: 5px 8px;
+  background: #0c0d0f;
+  border: 1px solid var(--edge-2);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s var(--ease), transform 0.12s var(--ease);
+  z-index: 5;
+}
+
+.root [data-tip]:hover::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 0.25s;
+}
+
+.root [data-tip-side='right']::after {
+  left: calc(100% + 8px);
+  bottom: auto;
+  top: 50%;
+  transform: translate(-4px, -50%);
+}
+
+.root [data-tip-side='right']:hover::after {
+  transform: translate(0, -50%);
+}
+
+.root [data-tip-side='below']::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+  transform: translate(-50%, -4px);
+}
+
+.root [data-tip-side='below']:hover::after {
+  transform: translate(-50%, 0);
+}
+
+/* --- Lewy górny róg: powrót, nazwa, zapis --- */
+
+.topLeft {
+  top: 12px;
+  left: 12px;
+  max-width: calc(50% - 24px);
+}
+
+.name {
+  min-width: 80px;
+  width: 220px;
+  field-sizing: content;
+  max-width: 320px;
+  height: 36px;
+  padding: 0 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+
+.name:hover {
+  background: var(--hover);
+}
+
+.name:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: rgb(0 0 0 / 0.25);
+}
+
+.status {
+  padding: 0 10px 0 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* --- Prawy górny róg --- */
+
+.topRight {
+  top: 12px;
+  right: 12px;
+}
+
+.menuWrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -4px;
+  min-width: 250px;
+  padding: 6px;
+  background: var(--pane-solid);
+  border: 1px solid var(--edge-2);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 10;
+  animation: pop 0.16s var(--ease);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menuItem svg {
+  flex-shrink: 0;
+  color: var(--ink-3);
+}
+
+.menuItem:hover {
+  background: var(--hover);
+}
+
+.menuItem[data-danger] {
+  color: var(--danger-text);
+}
+
+.menuItem[data-danger] svg {
+  color: var(--danger-text);
+}
+
+.menuRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 40px;
+  padding: 0 4px 0 10px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+.menuSep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--edge);
+}
+
+/* --- Paleta klocków --- */
+
+.pieces {
+  top: 64px;
+  left: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: 176px;
+  padding: 12px 10px 10px;
+}
+
+/* niski ekran: paleta się przewija (dymki obok kafelków by ją rozpychały, więc znikają) */
+@media (max-height: 800px) {
+  .pieces {
+    max-height: calc(100% - 64px - 76px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .pieces [data-tip]::after {
+    display: none;
+  }
+}
+
+.piecesTitle {
+  margin: 0 2px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group + .group {
+  margin-top: 12px;
+}
+
+.groupLabel {
+  margin: 0 2px 6px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  gap: 4px;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: var(--tile);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.12s var(--ease);
+}
+
+.tile:hover {
+  background: var(--tile-hover);
+}
+
+.tile:active {
+  transform: scale(0.95);
+}
+
+.tile[data-on] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tile canvas {
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+
+/* --- Dół: narzędzia i opcje --- */
+
+.dock {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+}
+
+.tool {
+  composes: btn;
+  height: 40px;
+  padding: 0 12px 0 10px;
+}
+
+.tool kbd {
+  margin-left: 2px;
+}
+
+.ctx {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ctxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 6px;
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ctxLabel canvas {
+  width: 28px;
+  height: 28px;
+}
+
+.ctxMuted {
+  padding: 0 10px 0 4px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: var(--c);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  cursor: pointer;
+  transition: transform 0.12s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+.swatch:hover {
+  transform: translateY(-1px);
+}
+
+.swatch[data-on] {
+  box-shadow: 0 0 0 2px var(--pane-solid), 0 0 0 4px var(--accent);
+}
+
+.swatch[data-white] {
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
+}
+
+.swatch[data-white][data-on] {
+  box-shadow: 0 0 0 2px var(--pane-solid), 0 0 0 4px var(--accent);
+}
+
+.segBtn {
+  composes: btn;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.segIcon {
+  composes: iconBtn;
+  width: 32px;
+  height: 32px;
+}
+
+/* Podpowiedź nad dolnym panelem: co teraz zrobi klik */
+.hint {
+  position: absolute;
+  bottom: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(720px, calc(100% - 440px));
+  padding: 6px 12px;
+  background: rgb(15 16 19 / 0.78);
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: none;
+  text-wrap: balance;
+}
+
+.hint[data-tone='accent'] {
+  color: var(--ink);
+}
+
+.hint[data-tone='bad'] {
+  color: var(--danger-text);
+}
+
+/* --- Zoom --- */
+
+.zoom {
+  right: 12px;
+  bottom: 12px;
+}
+
+.zoomValue {
+  composes: btn;
+  min-width: 56px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Pusty plan --- */
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.empty p {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* --- Okno skrótów --- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.55);
+  z-index: 30;
+  animation: fade 0.16s var(--ease);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.modal {
+  width: min(560px, 100%);
+  max-height: min(720px, 100%);
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  background: var(--pane-solid);
+  border: 1px solid var(--edge-2);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.modalHead h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.keyList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.keyList div {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.keyList dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.keyList dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* --- Samouczek --- */
+
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.guideDim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.6);
+}
+
+.guideSpot {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 9999px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+  transition: top 0.3s var(--ease), left 0.3s var(--ease), width 0.3s var(--ease), height 0.3s var(--ease);
+}
+
+.guideCard {
+  position: absolute;
+  padding: 16px 16px 14px;
+  background: var(--pane-solid);
+  border: 1px solid var(--edge-2);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  animation: pop 0.2s var(--ease);
+}
+
+.guideCard h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.guideCard p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.guideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -6px 8px 0;
+}
+
+.guideCount {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.guideProgress {
+  height: 2px;
+  margin: 14px 0 12px;
+  background: var(--edge);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.guideProgress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s var(--ease);
+}
+
+.guideFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guideBack {
+  composes: btn;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.guideNext {
+  composes: btn;
+  height: 32px;
+  padding: 0 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.guideNext:hover {
+  background: var(--accent-hover);
+  color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .guideCard,
+  .backdrop {
+    animation: none;
+  }
+
+  .guideSpot {
+    transition: none;
+  }
+}
+
+/* --- Węższe ekrany --- */
+
+/* narzędzia bez podpisów (podpis i klawisz w dymku) */
+@media (max-width: 1180px) {
+  .toolText {
+    display: none;
+  }
+
+  .tool {
+    width: 40px;
+    padding: 0;
+  }
+
+  .hint {
+    max-width: calc(100% - 420px);
+  }
+}
+
+/* telefon / wąskie okno: paleta jako pasek nad narzędziami, podpowiedź pod górnymi panelami */
+@media (max-width: 760px) {
+  .topLeft {
+    max-width: calc(100% - 24px - 140px);
+  }
+
+  .name {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .status,
+  .helpText {
+    display: none;
+  }
+
+  .pieces {
+    top: auto;
+    bottom: 70px;
+    right: 12px;
+    width: auto;
+    max-height: none;
+    flex-direction: row;
+    gap: 12px;
+    padding: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .pieces [data-tip]::after {
+    display: none;
+  }
+
+  .piecesTitle,
+  .groupLabel {
+    display: none;
+  }
+
+  .group + .group {
+    margin-top: 0;
+  }
+
+  .tiles {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 44px;
+  }
+
+  .tile {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dock {
+    left: 12px;
+    right: 12px;
+    transform: none;
+    overflow-x: auto;
+  }
+
+  .hint {
+    top: 60px;
+    bottom: auto;
+    max-width: calc(100% - 24px);
+  }
+
+  .zoom {
+    bottom: auto;
+    top: 100px;
+    flex-direction: column;
+  }
+
+  .zoomValue {
+    display: none;
+  }
+}

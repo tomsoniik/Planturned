@@ -11,7 +11,7 @@ function Shot({ lang, file, alt, width, height }: { lang: string; file: string; 
 }
 
 /**
- * "Jak to działa" jako jedno okno: 7 funkcji (3 kroki + 4 zasady z gry), obraz i opis zmieniają się
+ * "Jak to działa" jako jedno okno: 4 funkcje (rysowanie, eksport, claim łóżka, sterowanie), obraz i opis zmieniają się
  * w miejscu zamiast długiego przewijania. Treść i obrazy składa serwer, przełączanie robi TourClient.
  */
 export default async function Tour() {
@@ -31,20 +31,20 @@ export default async function Tour() {
         <div className={styles.keys} aria-hidden>
           <div className={styles.keyGroup}>
             <div className={styles.keyRow}>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => (
+              {['V', 'S', 'B', 'X'].map((k) => (
                 <kbd key={k}>{k}</kbd>
               ))}
             </div>
-            <span>{r.controls.hotbar}</span>
+            <span>{r.controls.tools}</span>
           </div>
           <div className={styles.keyLine}>
             <div className={styles.keyGroup}>
-              <kbd>E</kbd>
-              <span>{r.controls.inventory}</span>
-            </div>
-            <div className={styles.keyGroup}>
               <kbd>R</kbd>
               <span>{r.controls.rotate}</span>
+            </div>
+            <div className={styles.keyGroup}>
+              <kbd>Ctrl</kbd>
+              <span>{r.controls.many}</span>
             </div>
           </div>
         </div>

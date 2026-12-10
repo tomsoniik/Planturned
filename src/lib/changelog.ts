@@ -16,6 +16,33 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.25.0',
+    date: '2026-12-10',
+    title: { pl: 'Nowy edytor planu', en: 'A new plan editor' },
+    changes: [
+      {
+        pl: 'Edytor zbudowany od nowa: klocki po lewej, narzędzia na dole (Zaznacz V, Kształt S, Maluj B, Wyburz X), cofanie, pomoc i menu w prawym górnym rogu.',
+        en: 'The editor is rebuilt from scratch: pieces on the left, tools at the bottom (Select V, Shape S, Paint B, Demolish X), undo, help and the menu in the top right.',
+      },
+      {
+        pl: 'Klocki są białe, a kształt mówi, czym są. Kolor dajesz sam narzędziem Maluj. Tło planu jest gładkie, bez siatki.',
+        en: 'Pieces are white and their shape tells you what they are. You add colour yourself with the Paint tool. The plan background is plain, with no grid.',
+      },
+      {
+        pl: 'Szybkie malowanie: trzymaj Ctrl i lewy przycisk, a pędzel maluje wszystko, nad czym przejedziesz. Tak samo działa Wyburz. Całe pociągnięcie cofasz jednym Ctrl+Z.',
+        en: 'Quick painting: hold Ctrl and the left button, and the brush paints everything you sweep over. Demolish works the same way. One Ctrl+Z undoes the whole stroke.',
+      },
+      {
+        pl: 'Znikają piętra, pasek slotów, materiały, lista budowli i rajdy. Plan to jedna warstwa, wszystko widać naraz.',
+        en: 'Floors, the hotbar, materials, the builds list and raids are gone. The plan is one layer and you see everything at once.',
+      },
+      {
+        pl: 'Zasięg łóżka widać po zaznaczeniu łóżka albo przy stawianiu nowego. Starsze projekty wczytują się normalnie.',
+        en: 'The bed range shows when a bed is selected or while you place one. Older projects still load fine.',
+      },
+    ],
+  },
+  {
     version: '0.24.0',
     date: '2026-12-10',
     title: { pl: 'Tylko plan 2D, prościej', en: '2D plan only, simpler' },

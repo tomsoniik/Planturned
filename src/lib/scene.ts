@@ -1,14 +1,10 @@
-export type TimeOfDay = 'day' | 'dusk' | 'night';
-export type BaseMode = 'ground' | 'sky';
-
-/** Ustawienia sceny 3D zapisywane w projekcie. */
+/**
+ * Ustawienia sceny zapisane przez stary widok 3D. Zostają tylko po to, żeby
+ * wczytać starsze projekty: skybase (mode 'sky') zamieniamy na piętra planu.
+ */
 export interface SceneSettings {
-  time: TimeOfDay;
-  mode: BaseMode;
+  time: 'day' | 'dusk' | 'night';
+  mode: 'ground' | 'sky';
   /** Wysokość platformy skybase nad terenem, w metrach. */
   skyHeight: number;
 }
-
-export const DEFAULT_SCENE: SceneSettings = { time: 'day', mode: 'ground', skyHeight: 40 };
-
-export const SKY_HEIGHTS = [20, 40, 80, 150, 300, 500];

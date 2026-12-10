@@ -1,6 +1,6 @@
 /*
-  Shell edytora (Planner 2D i Sandbox 3D): górny pasek z menu, scena w środku z paskiem widoku i railem
-  narzędzi, inspektor po prawej, dolny panel z piętrami i paskiem slotów.
+  Shell edytora planu: górny pasek z menu, plan w środku z paskiem widoku, railem narzędzi (z podpisami),
+  piętrami i stałą podpowiedzią u dołu, inspektor po prawej, dolny pasek slotów z przyciskiem Wszystkie klocki.
   Panele: --surface, ramka --line, promień 10px. Przyciski i pola: 6px (--r-sm). Akcent tylko dla stanu "włączone".
 */
 
@@ -22,7 +22,7 @@
   position: relative;
   z-index: calc(var(--z-overlay) + 4);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 0 10px;
@@ -157,54 +157,6 @@
   background: var(--accent);
 }
 
-/* Przełącznik trybu: tor i pigułka, kropka trybu */
-.mode {
-  display: inline-flex;
-  padding: 3px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-}
-
-.mode button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 28px;
-  padding: 0 14px;
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s var(--ease), color 0.2s var(--ease);
-}
-
-.mode button::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--faint);
-}
-
-.mode button:hover {
-  color: var(--text);
-}
-
-.mode button[data-on] {
-  background: var(--surface-3);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgb(4 8 5 / 0.4);
-}
-
-.mode button[data-on]::before {
-  background: var(--accent);
-}
-
 .iconBtn {
   flex-shrink: 0;
   width: 32px;
@@ -274,6 +226,39 @@
 .ghostBtn:active,
 .primaryBtn:active,
 .iconBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Pomoc: jedyny przycisk z obrysem w pasku, żeby samouczek było widać od razu */
+.helpBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-left: 4px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.12s var(--ease);
+}
+
+.helpBtn svg {
+  color: var(--accent);
+}
+
+.helpBtn:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.helpBtn:active {
   transform: scale(0.97);
 }
 
@@ -415,7 +400,7 @@
   border-radius: var(--panel-r);
 }
 
-/* Pasek widoku nad sceną: chip mapy po lewej, przełączniki po prawej */
+/* Pasek widoku nad planem: opcje narzędzia po lewej, zoom i panel po prawej */
 .viewBar {
   position: absolute;
   top: 10px;
@@ -433,7 +418,6 @@
   pointer-events: auto;
 }
 
-.chip,
 .viewGroup {
   display: inline-flex;
   align-items: center;
@@ -444,39 +428,6 @@
   border: 1px solid var(--line);
   border-radius: 9px;
   backdrop-filter: blur(8px);
-}
-
-.chip {
-  min-width: 0;
-  gap: 6px;
-  padding: 3px 4px 3px 10px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.chip strong {
-  overflow: hidden;
-  color: var(--text);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chipBtn {
-  height: 28px;
-  padding: 0 9px;
-  background: var(--surface-2);
-  border: 0;
-  border-radius: var(--r-sm);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.chipBtn:hover {
-  background: var(--surface-3);
 }
 
 .viewBtn {
@@ -527,7 +478,7 @@
   background: var(--line);
 }
 
-/* Rail narzędzi: pionowa karta przy lewej krawędzi sceny */
+/* Rail narzędzi: pionowa karta przy lewej krawędzi planu, każde narzędzie z podpisem */
 .rail {
   position: absolute;
   left: 10px;
@@ -537,7 +488,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 4px 4px 6px;
+  padding: 4px;
   background: rgb(17 24 19 / 0.94);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -545,19 +496,15 @@
   transform: translateY(-50%);
 }
 
-.railGrip {
-  display: grid;
-  place-items: center;
-  height: 12px;
-  color: var(--faint);
-}
-
 .tool {
   position: relative;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
+  width: 56px;
+  height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   padding: 0;
   background: transparent;
   border: 0;
@@ -586,6 +533,62 @@
   color: #fff;
 }
 
+.toolLabel {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolTip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  background: var(--surface-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transition: opacity 0.12s var(--ease), transform 0.12s var(--ease);
+}
+
+.toolTip kbd {
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.tool:hover .toolTip,
+.tool:focus-visible .toolTip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+@media (hover: none) {
+  .toolTip {
+    display: none;
+  }
+}
+
 /* Narzędzie z oknem wyboru: mały róg jak przy narzędziach z podmenu */
 .tool[data-more]::after {
   content: "";
@@ -598,24 +601,70 @@
   opacity: 0.7;
 }
 
-/* Podpowiedź u dołu sceny (wklejanie, stawianie, wyburzanie) */
+/* Piętra planu: pionowa karta w prawym dolnym rogu sceny */
+.floors {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: calc(var(--z-overlay) + 2);
+  display: flex;
+  flex-direction: column;
+  width: 156px;
+  max-height: min(260px, calc(100% - 80px));
+  background: rgb(17 24 19 / 0.94);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgb(4 8 5 / 0.35);
+  overflow: hidden;
+}
+
+.floorsHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.floorsHead span {
+  flex: 1;
+}
+
+.floorList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+
+/* Podpowiedź u dołu planu: zawsze widoczna, mówi co teraz zrobi klik */
 .hint {
   position: absolute;
   left: 50%;
   bottom: 12px;
   z-index: calc(var(--z-overlay) + 1);
-  max-width: calc(100% - 24px);
-  padding: 6px 12px;
-  overflow: hidden;
+  width: max-content;
+  max-width: min(640px, calc(100% - 370px));
+  padding: 7px 14px;
   background: rgb(17 24 19 / 0.94);
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--text);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.hint[data-tone="idle"] {
+  color: var(--muted);
 }
 
 .hint[data-tone="accent"] {
@@ -624,20 +673,6 @@
 
 .hint[data-tone="bad"] {
   color: var(--danger-text);
-}
-
-.coords {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  z-index: calc(var(--z-overlay) + 1);
-  padding: 3px 8px;
-  background: rgb(17 24 19 / 0.8);
-  border-radius: 6px;
-  color: var(--faint);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  pointer-events: none;
 }
 
 /* ---------- Inspektor ---------- */
@@ -1085,13 +1120,6 @@ button.field:hover {
   color: var(--text);
 }
 
-.lead {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .note {
   margin: 10px 0 0;
   color: var(--muted);
@@ -1134,123 +1162,12 @@ button.field:hover {
 /* ---------- Dolny panel ---------- */
 
 .dock {
-  display: grid;
-  grid-template-rows: 44px auto;
   margin: 8px;
+  padding: 8px 0;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--panel-r);
   overflow: hidden;
-}
-
-.dock[data-collapsed] {
-  grid-template-rows: 44px 0;
-}
-
-.dockBar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.dock[data-collapsed] .dockBar {
-  border-bottom: 0;
-}
-
-.dockLeft,
-.dockRight {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.dockRight {
-  justify-content: flex-end;
-}
-
-/* Przyciski pięter jak sterowanie odtwarzaniem: skrajne, poprzednie, bieżące, następne */
-.transport {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.transportNow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  margin: 0 4px;
-  padding: 0 12px;
-  background: var(--accent);
-  border-radius: 15px;
-  color: var(--accent-ink);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.dockTitle {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.dockHint {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dockBody {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  height: 128px;
-  min-height: 0;
-}
-
-.dockBody[data-full] {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.dock[data-collapsed] .dockBody {
-  display: none;
-}
-
-.layers {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border-right: 1px solid var(--line);
-}
-
-.layersHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 6px 0 12px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.layersHead span {
-  flex: 1;
-}
-
-.layerList {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 4px;
-  scrollbar-width: thin;
 }
 
 .layer {
@@ -1328,11 +1245,9 @@ button.field:hover {
 }
 
 .trackBody {
-  flex: 1;
-  min-height: 0;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 12px;
   padding: 0 12px;
   overflow-x: auto;
   scrollbar-width: thin;
@@ -1450,7 +1365,51 @@ button.field:hover {
   color: var(--text);
 }
 
-/* ---------- Okno dialogowe (Pomoc, ustawienia) ---------- */
+.allBtn {
+  position: relative;
+  width: 96px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 14px 6px 6px;
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.12s var(--ease);
+}
+
+.allBtn svg {
+  color: var(--accent);
+}
+
+.allBtn kbd {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.allBtn:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.allBtn:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Okno dialogowe (Pomoc, skróty) ---------- */
 
 .dialogBackdrop {
   position: fixed;
@@ -1497,33 +1456,6 @@ button.field:hover {
   min-height: 0;
   overflow-y: auto;
   padding: 18px;
-}
-
-.commandList {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.commandList li {
-  display: grid;
-  grid-template-columns: minmax(150px, auto) 1fr;
-  gap: 16px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-}
-
-.commandList code {
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.commandList span {
-  color: var(--muted);
 }
 
 @keyframes fade {
@@ -1577,14 +1509,6 @@ button.field:hover {
   .ghostBtn span {
     display: none;
   }
-
-  .dockBody {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .layers {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {
@@ -1605,8 +1529,13 @@ button.field:hover {
     overflow-y: auto;
   }
 
+  .hint {
+    bottom: auto;
+    top: 52px;
+    max-width: calc(100% - 24px);
+  }
+
   .top {
-    grid-template-columns: auto auto minmax(0, 1fr);
     gap: 6px;
     padding: 0 6px;
   }
@@ -1615,23 +1544,218 @@ button.field:hover {
     display: none;
   }
 
-  .mode button {
-    padding: 0 10px;
-  }
-
-  .primaryBtn span {
+  .primaryBtn span,
+  .helpBtn span {
     display: none;
   }
+}
 
-  .dockBar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+/* ---------- Samouczek krok po kroku ---------- */
+
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 12);
+}
+
+/* Podświetlenie: przezroczysta ramka, której cień przyciemnia resztę ekranu */
+.guideSpot {
+  position: fixed;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgb(4 8 5 / 0.62);
+  pointer-events: none;
+  transition: top 0.28s var(--ease), left 0.28s var(--ease), width 0.28s var(--ease), height 0.28s var(--ease);
+}
+
+.guideDim {
+  position: fixed;
+  inset: 0;
+  background: rgb(4 8 5 / 0.62);
+}
+
+.guideCard {
+  position: fixed;
+  padding: 14px 16px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgb(4 8 5 / 0.55);
+  animation: guideIn 0.22s var(--ease);
+}
+
+.guideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -6px 6px 0;
+}
+
+.guideCount {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.guideCard h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.guideCard p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.guideProgress {
+  height: 2px;
+  margin: 14px 0 12px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.guideProgress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.28s var(--ease);
+}
+
+.guideFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.guideBack,
+.guideNext {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.guideBack {
+  background: transparent;
+  color: var(--muted);
+}
+
+.guideBack:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.guideNext {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.guideNext:hover {
+  background: var(--accent-hover);
+}
+
+.guideNext:active,
+.guideBack:active {
+  transform: scale(0.98);
+}
+
+@keyframes guideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .menu,
   .dialog,
-  .dialogBackdrop {
+  .dialogBackdrop,
+  .guideCard {
     animation: none;
   }
+
+  .guideSpot,
+  .guideProgress span {
+    transition: none;
+  }
+}
+
+/* pionowy stos kontrolek w sekcji inspektora */
+.stack {
+  display: grid;
+  gap: 6px;
+}
+
+/* Pasek opcji narzędzia (np. Kształt): kwadratowe przyciski z ikoną, podpis w dymku pod spodem */
+.optBtn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.optBtn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.optBtn[data-on] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.35);
+}
+
+.optBtn img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.optTip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  padding: 5px 9px;
+  background: var(--surface-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.12s var(--ease), transform 0.12s var(--ease);
+  z-index: 1;
+}
+
+.optBtn:hover .optTip,
+.optBtn:focus-visible .optTip {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }

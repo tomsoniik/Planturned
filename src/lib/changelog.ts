@@ -16,6 +16,33 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.24.0',
+    date: '2026-12-10',
+    title: { pl: 'Tylko plan 2D, prościej', en: '2D plan only, simpler' },
+    changes: [
+      {
+        pl: 'Widok 3D (Sandbox), mapy z gry i chodzenie postacią zniknęły. Bazę sprawdzisz w samym Unturned, a planer skupia się na planie z góry.',
+        en: 'The 3D view (Sandbox), game maps and walking around are gone. You can test a base in Unturned itself, so the planner focuses on the top-down plan.',
+      },
+      {
+        pl: 'Na dole planu zawsze widać podpowiedź, co teraz zrobić: jak wziąć klocek, jak go postawić, co robi zaznaczenie.',
+        en: 'A hint at the bottom of the plan always says what to do next: how to pick a piece, how to place it, what the selection does.',
+      },
+      {
+        pl: 'Przycisk Pomoc w prawym górnym rogu otwiera samouczek krok po kroku. Przy pierwszym wejściu włącza się sam.',
+        en: 'The Help button in the top right opens a step-by-step guide. It starts by itself on your first visit.',
+      },
+      {
+        pl: 'Narzędzia po lewej mają podpisy, a obok paska slotów jest przycisk Wszystkie klocki.',
+        en: 'The tools on the left have labels, and an All pieces button sits next to the hotbar.',
+      },
+      {
+        pl: 'Skróty klawiszowe tylko dla planu, bez klawiszy ruchu i kamery. Starsze projekty, także skybase z 3D, wczytują się normalnie.',
+        en: 'Keybinds cover only the plan, with no movement or camera keys. Older projects, including 3D skybases, still load fine.',
+      },
+    ],
+  },
+  {
     version: '0.23.0',
     date: '2026-10-24',
     title: { pl: 'Drabiny, niebo i nowe menu', en: 'Ladders, sky and a new menu' },

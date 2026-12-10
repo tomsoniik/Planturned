@@ -2,7 +2,7 @@
 
 /*
   Kalkulator raidu przy elemencie: nazwa, HP i ile sztuk każdego ładunku go niszczy.
-  W Sandboxie pod celownikiem (element, na który patrzysz), w Plannerze przy jednym zaznaczonym elemencie.
+  W panelu właściwości przy jednym zaznaczonym albo trzymanym elemencie.
 */
 import { useEffect } from 'react';
 import type { BuildItem } from '@/lib/builder';

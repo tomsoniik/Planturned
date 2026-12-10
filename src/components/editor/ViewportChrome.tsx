@@ -1,11 +1,11 @@
 "use client";
 
 /*
-  Elementy nad sceną: pasek widoku (mapa po lewej, przełączniki warstw i widoku po prawej)
-  i pionowy rail narzędzi przy lewej krawędzi. Oba w 2D i 3D, zawartość podaje strona edytora.
+  Elementy nad planem: pasek widoku (opcje narzędzia po lewej, zoom i panel po prawej),
+  pionowy rail narzędzi z podpisami przy lewej krawędzi i lista pięter przy prawej.
 */
-import { useRef, useState, type ReactNode } from 'react';
-import { CaretDown, DotsSix, MapTrifold } from '@phosphor-icons/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CaretDown, Plus, Stack } from '@phosphor-icons/react';
 import { MenuList, useDismiss, type MenuEntry } from './TopBar';
 import { useT } from '../I18nProvider';
 import s from './EditorShell.module.css';
@@ -42,19 +42,12 @@ export function ViewMenu({ label, icon, entries }: { label: string; icon?: React
 /** Pozycja paska widoku: przełącznik albo gotowy węzeł (np. menu zoomu). */
 export type ViewItem = ViewToggle | { id: string; node: ReactNode };
 
-export function ViewBar({ mapName, onMap, groups }: { mapName: string; onMap: () => void; groups: ViewItem[][] }) {
-  const t = useT();
+/** Pasek widoku: po lewej opcje aktywnego narzędzia (np. Kształt), po prawej zoom i panel. */
+export function ViewBar({ lead, groups }: { lead?: ReactNode; groups: ViewItem[][] }) {
   return (
     <div className={s.viewBar}>
-      <div className={s.chip}>
-        <MapTrifold size={15} weight="duotone" />
-        <span>{t.shell.map}</span>
-        <strong>{mapName}</strong>
-        <button className={s.chipBtn} onClick={onMap}>
-          {t.shell.change}
-        </button>
-      </div>
-      <div className={s.viewGroup}>
+      {lead ?? <span />}
+      <div className={s.viewGroup} data-guide="viewbar">
         {groups.flatMap((g, gi) => [
           gi > 0 ? <span key={`rule${gi}`} className={s.viewRule} aria-hidden /> : null,
           ...g.map((b) =>
@@ -83,11 +76,41 @@ export function ViewBar({ mapName, onMap, groups }: { mapName: string; onMap: ()
   );
 }
 
+/** Przycisk paska opcji narzędzia: sama ikona, podpis w dymku pod spodem. */
+export interface OptButton {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  on: boolean;
+  onClick: () => void;
+}
+
+/** Pasek opcji aktywnego narzędzia (lewy górny róg planu), jak w programach graficznych: grupy ikon. */
+export function OptionsBar({ label, groups }: { label: string; groups: OptButton[][] }) {
+  return (
+    <div className={s.viewGroup} role="toolbar" aria-label={label}>
+      {groups.flatMap((g, gi) => [
+        gi > 0 ? <span key={`rule${gi}`} className={s.viewRule} aria-hidden /> : null,
+        ...g.map((b) => (
+          <button key={b.id} className={s.optBtn} data-on={b.on || undefined} aria-pressed={b.on} aria-label={b.label} onClick={b.onClick}>
+            {b.icon}
+            <span className={s.optTip} aria-hidden>
+              {b.label}
+            </span>
+          </button>
+        )),
+      ])}
+    </div>
+  );
+}
+
 export interface ToolDef {
   id: string;
   label: string;
   icon: ReactNode;
   on: boolean;
+  /** Krótki podpis pod ikoną (pełna nazwa i klawisz w dymku). */
+  short: string;
   /** Klawisz narzędzia (w dymku). */
   kbd?: string;
   danger?: boolean;
@@ -99,10 +122,7 @@ export interface ToolDef {
 export function ToolRail({ tools }: { tools: ToolDef[] }) {
   const t = useT();
   return (
-    <div className={s.rail} role="toolbar" aria-orientation="vertical" aria-label={t.shell.tools}>
-      <span className={s.railGrip} aria-hidden>
-        <DotsSix size={14} weight="bold" />
-      </span>
+    <div className={s.rail} role="toolbar" aria-orientation="vertical" aria-label={t.shell.tools} data-guide="rail">
       {tools.map((tool) => (
         <button
           key={tool.id}
@@ -112,12 +132,54 @@ export function ToolRail({ tools }: { tools: ToolDef[] }) {
           data-more={tool.more || undefined}
           aria-pressed={tool.on}
           aria-label={tool.label}
-          title={tool.kbd ? `${tool.label} (${tool.kbd})` : tool.label}
           onClick={tool.onClick}
         >
           {tool.icon}
+          <span className={s.toolLabel} aria-hidden>
+            {tool.short}
+          </span>
+          {/* pełna nazwa i klawisz od razu po najechaniu (zwykły title pojawia się po sekundzie) */}
+          <span className={s.toolTip} aria-hidden>
+            {tool.label}
+            {tool.kbd && <kbd>{tool.kbd}</kbd>}
+          </span>
         </button>
       ))}
     </div>
+  );
+}
+
+export interface FloorRow {
+  level: number;
+  label: string;
+  count: number;
+}
+
+/** Piętra planu: pionowa lista przy prawej krawędzi sceny (najwyższe u góry), plus dodaje piętro. */
+export function FloorStack({ floors, current, onPick, onAdd }: { floors: FloorRow[]; current: number; onPick: (level: number) => void; onAdd: () => void }) {
+  const t = useT();
+  const listRef = useRef<HTMLDivElement>(null);
+  // bieżące piętro zawsze widoczne (wysokie skybase'y mają kilkanaście pozycji)
+  useEffect(() => {
+    listRef.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  }, [current]);
+  return (
+    <nav className={s.floors} aria-label={t.shell.floors} data-guide="floors">
+      <div className={s.floorsHead}>
+        <Stack size={14} weight="duotone" />
+        <span>{t.shell.floors}</span>
+        <button className={s.layerTool} onClick={onAdd} title={t.shell.addFloor} aria-label={t.shell.addFloor}>
+          <Plus size={13} weight="bold" />
+        </button>
+      </div>
+      <div className={s.floorList} ref={listRef}>
+        {floors.map((f) => (
+          <button key={f.level} className={s.layer} data-on={f.level === current || undefined} aria-current={f.level === current || undefined} onClick={() => onPick(f.level)}>
+            <span>{f.label}</span>
+            <em>{f.count || ''}</em>
+          </button>
+        ))}
+      </div>
+    </nav>
   );
 }

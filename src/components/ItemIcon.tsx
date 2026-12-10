@@ -1,7 +1,7 @@
 "use client";
 
 /*
-  Ikona przedmiotu z gry (public/unturned/items/<id>.png), wspólna dla planu 2D, ekwipunku 3D, pasków slotów
+  Ikona przedmiotu z gry (public/unturned/items/<id>.png), wspólna dla planu, okna klocków, paska slotów
   i okna Materiały. Stały rozmiar (siatka nie skacze przy ładowaniu), leniwe ładowanie, a przy błędzie sieci
   szary kwadrat z nazwą zamiast dziury. To tylko zabezpieczenie: każdy przedmiot ma mieć ikonę z gry.
 */

@@ -32,7 +32,7 @@ import { SLOT_ACTIONS, keyLabel, useKeybinds } from '@/lib/keybinds';
 import { useT } from './I18nProvider';
 import styles from './BuildWindow.module.css';
 
-// kategorie i ich kolejność są wspólne z ekwipunkiem 3D (lib/catalog), tu tylko ikony
+// kategorie i ich kolejność są w lib/catalog, tu tylko ikony
 const CATEGORY_ICON: Record<CategoryId, Icon> = { floors: GridFour, walls: Wall, roofs: HouseLine, pillars: Columns, stairs: Stairs, hatches: DoorOpen, bed: Bed };
 
 const MATERIAL_ICON: Record<MaterialId, Icon> = { maple: Leaf, birch: Tree, pine: TreeEvergreen, metal: Nut, brick: Rows };
@@ -66,7 +66,7 @@ export function BuildWindow({
     return i >= 0 ? keyName(binds[SLOT_ACTIONS[i]]) : null;
   };
 
-  // Ten sam układ i wyszukiwanie co w ekwipunku 3D: nazwy części i materiałów po polsku i po angielsku
+  // Wyszukiwanie po nazwach części i materiałów, po polsku i po angielsku
   const q = query.trim();
   const { sections, count, columns } = blockSections(category, material, query);
 

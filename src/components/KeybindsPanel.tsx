@@ -1,20 +1,11 @@
 "use client";
 
 /*
-  Zakładka Skróty (okno 2D i menu 3D): karty z grupami klawiszy, sloty jak pasek w grze,
-  ruch jako układ WASD. Klik na klawisz czeka na nowy, pasek u góry mówi, na co czeka.
+  Skróty klawiszowe planu: karty z grupami klawiszy, sloty jak pasek w grze.
+  Klik na klawisz czeka na nowy, pasek u góry mówi, na co czeka.
 */
 import { useEffect, useState } from 'react';
-import {
-  ArrowCounterClockwise,
-  GridFour,
-  Hammer,
-  LockSimple,
-  Monitor,
-  PersonSimpleWalk,
-  SquaresFour,
-  type Icon,
-} from '@phosphor-icons/react';
+import { ArrowCounterClockwise, GridFour, Hammer, LockSimple, SquaresFour, type Icon } from '@phosphor-icons/react';
 import {
   DEFAULT_KEYBINDS,
   KEYBIND_ACTIONS,
@@ -28,21 +19,11 @@ import { useAppStore } from '@/store/useAppStore';
 import { useT } from './I18nProvider';
 import styles from './KeybindsPanel.module.css';
 
-type GroupId = 'build' | 'plan' | 'move' | 'view3d';
+type GroupId = 'build' | 'plan';
 
 const GROUPS: { id: GroupId; Icon: Icon; actions: KeybindAction[] }[] = [
-  { id: 'build', Icon: Hammer, actions: ['demolish', 'bed', 'rotate', 'deleteSelected'] },
+  { id: 'build', Icon: Hammer, actions: ['inventory', 'demolish', 'bed', 'rotate', 'deleteSelected'] },
   { id: 'plan', Icon: GridFour, actions: ['floorUp', 'floorDown'] },
-  { id: 'move', Icon: PersonSimpleWalk, actions: ['up', 'down', 'sprint', 'crouch', 'prone', 'toggleFly'] },
-  { id: 'view3d', Icon: Monitor, actions: ['inventory', 'map', 'chat', 'grab', 'interact', 'screenshot'] },
-];
-
-/** Układ WASD: [akcja, kolumna, rząd]. */
-const CLUSTER: [KeybindAction, number, number][] = [
-  ['forward', 2, 1],
-  ['left', 1, 2],
-  ['back', 2, 2],
-  ['right', 3, 2],
 ];
 
 export default function KeybindsPanel() {
@@ -82,7 +63,7 @@ export default function KeybindsPanel() {
     return () => window.removeEventListener('keydown', onKey, true);
   }); // nasłuch odnawiany co render: zawsze aktualne binds i tłumaczenia
 
-  const keyCap = (a: KeybindAction, variant?: 'slot' | 'cluster') => {
+  const keyCap = (a: KeybindAction, variant?: 'slot') => {
     const label = keyLabel(binds[a], names);
     const active = capturing === a;
     return (
@@ -161,16 +142,6 @@ export default function KeybindsPanel() {
               <g.Icon size={16} weight="duotone" />
               {t.keys.groups[g.id]}
             </h3>
-            {g.id === 'move' && (
-              <div className={styles.cluster}>
-                {CLUSTER.map(([a, col, r]) => (
-                  <div key={a} className={styles.clusterKey} style={{ gridColumn: col, gridRow: r }}>
-                    {keyCap(a, 'cluster')}
-                    <span>{t.keys.short[a as keyof typeof t.keys.short]}</span>
-                  </div>
-                ))}
-              </div>
-            )}
             <ul className={styles.rows}>{g.actions.map(row)}</ul>
           </section>
         ))}

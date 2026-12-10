@@ -2,7 +2,7 @@
 
 /*
   Okno Materiały: ile surowców trzeba zebrać na cały projekt albo jedną bazę (suma przepisów z gry).
-  W Plannerze zakładka okna klocków, w Sandboxie sekcja menu Esc. Lista od największej ilości,
+  Zakładka Materiały w panelu po prawej. Lista od największej ilości,
   przycisk kopiuje ją jako tekst do wklejenia ekipie na Discordzie.
 */
 import { useEffect, useMemo, useState } from 'react';

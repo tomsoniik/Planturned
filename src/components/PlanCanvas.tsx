@@ -421,7 +421,7 @@ export default function PlanCanvas({ items, currentFloor, showBedAreas, selected
     img.src = def.icon;
   }, []);
 
-  // Rekwizyty postawione w 3D: definicje dochodzą z eksportu gry, po wczytaniu plan rysuje się od nowa
+  // Rekwizyty (drzwi, drabiny, skrzynie): definicje dochodzą z eksportu gry, po wczytaniu plan rysuje się od nowa
   const propsReady = usePropsStore((s) => s.ready);
   useEffect(() => {
     loadProps();

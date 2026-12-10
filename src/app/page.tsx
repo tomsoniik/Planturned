@@ -3,7 +3,6 @@ import Link from 'next/link';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import NewProjectButton from '@/components/NewProjectButton';
-import HeroPreview from '@/components/HeroPreview';
 import HeroVideo from '@/components/HeroVideo';
 import Tour from '@/components/home/Tour';
 import NoAccount from '@/components/home/NoAccount';
@@ -38,14 +37,6 @@ export default async function Home() {
           </div>
         </main>
 
-        {media.preview3d && (
-          <section className={`wrap ${styles.stageWrap}`}>
-            <div className={`${styles.stage} ${styles.stageEnter}`}>
-              <HeroPreview />
-            </div>
-            <p className={styles.previewCaption}>{t.home.previewCaption}</p>
-          </section>
-        )}
 
         <Tour />
         <NoAccount />

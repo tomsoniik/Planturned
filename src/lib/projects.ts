@@ -9,12 +9,10 @@ export interface Project {
   items: PlacedItem[];
   /** Miejsce bazy na mapie z gry (opcjonalne). */
   site?: Site;
-  /** Pora dnia i tryb bazy (ziemia / skybase) w 3D. */
+  /** Stare ustawienia sceny z usuniętego widoku 3D; skybase przenosimy na piętra przy wczytaniu. */
   scene?: SceneSettings;
   /** Pasek 9 slotów (id elementów, null = pusty). Brak: domyślny pasek. */
   hotbar?: (string | null)[];
-  /** Użytkownik świadomie wybrał budowanie bez mapy (nie pytamy znowu o mapę). */
-  noMap?: boolean;
   createdAt: string;
   updatedAt: string;
 }

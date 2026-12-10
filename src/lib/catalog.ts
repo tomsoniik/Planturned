@@ -1,5 +1,5 @@
 /*
-  Jedno źródło układu przedmiotów dla okna klocków w Plannerze 2D i ekwipunku w Sandboxie 3D:
+  Układ przedmiotów w oknie wszystkich klocków:
   kategorie klocków i ich kolejność, siatka "wiersz = część, kolumna = materiał" (puste miejsce, gdy
   wariantu nie ma w grze), wyszukiwanie w obu językach i kolejność rekwizytów.
 */
@@ -39,7 +39,7 @@ export interface BlockSection {
   bed: boolean;
 }
 
-/** Sekcje okna klocków dla filtra kategorii, materiału i tekstu (ten sam wynik w 2D i 3D). */
+/** Sekcje okna klocków dla filtra kategorii, materiału i tekstu. */
 export function blockSections(category: CategoryId | null, material: MaterialId | null, query: string) {
   const q = query.trim().toLowerCase();
   const mats = material ? MATERIALS.filter((m) => m.id === material) : MATERIALS;

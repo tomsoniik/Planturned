@@ -27,7 +27,7 @@ export function Inspector({
 }) {
   const t = useT();
   return (
-    <aside className={s.inspector} aria-label={t.shell.inspector}>
+    <aside className={s.inspector} aria-label={t.shell.inspector} data-guide="inspector">
       <div className={s.tabs} role="tablist">
         {(['props', 'bases', 'materials'] as InspectorTab[]).map((id) => (
           <button key={id} role="tab" aria-selected={tab === id} data-on={tab === id || undefined} onClick={() => onTab(id)}>

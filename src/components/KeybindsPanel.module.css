@@ -249,10 +249,6 @@
   padding: 2px 2px 4px;
 }
 
-.clusterKey span {
-  font-size: 10.5px;
-  color: var(--muted);
-}
 
 .cap[data-variant="slot"] {
   width: 100%;
@@ -260,29 +256,6 @@
   height: 40px;
   padding: 0;
   font-size: 13px;
-}
-
-/* Ruch: W nad A S D */
-.cluster {
-  display: grid;
-  grid-template-columns: repeat(3, 52px);
-  gap: 6px;
-  justify-content: center;
-  padding: 4px 0 12px;
-}
-
-.clusterKey {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.cap[data-variant="cluster"] {
-  width: 52px;
-  height: 44px;
-  padding: 0;
-  font-size: 14px;
 }
 
 .combo {

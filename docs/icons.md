@@ -18,36 +18,31 @@ Skrypt eksportu pobiera je sam: najpierw z CDN, a gdy ten zwróci błąd, prosto
 
 ## Źródło 2: ikony wygenerowane we własnej grze
 
-Najnowszych przedmiotów (z nowszych aktualizacji rzemiosła: stosy materiałów, warsztaty, nowe uprawy, ceglane podłogi, dachy i schody, trójkątne otwory) nie ma jeszcze w UnturnedImages. Trzeba je wyrenderować w grze tym samym `ItemTool`.
+Najnowszych przedmiotów (z nowszych aktualizacji rzemiosła: stosy materiałów, warsztaty, nowe uprawy, ceglane podłogi, dachy i schody, trójkątne otwory) nie ma w UnturnedImages (zbiór nie był aktualizowany od lipca 2024) ani na wiki. Trzeba je wyrenderować w grze.
 
-Repozytorium UnturnedImages ma do tego moduł klienta w `tools/UnturnedImages.Module`:
+Gra ma do tego własne narzędzie, bez modów. Etykiety są wpisane w kod gry po angielsku, więc wyglądają tak samo w każdym języku:
 
-- `UnturnedImages.module` z `"Role": "Client"`,
-- ładuje `UnturnedImages.Module.Bootstrapper.dll`.
+1. Uruchom Unturned i w menu głównym wejdź w **Workshop**.
+2. Panel ikon ma pola **Item ID**, **Vehicle ID**, **Skin ID** i przyciski **Item Icon** oraz **All Item Icons**.
+3. Jedna ikona: wpisz ID w **Item ID** i kliknij **Item Icon**. Wszystkie naraz: **All Item Icons** (trwa dłużej, ale łata od razu całą listę braków poniżej).
+4. Gra zapisuje pliki PNG w `<folder Unturned>/Extras/Icons/`.
 
-Instalacja i uruchomienie (do potwierdzenia, bo README tego nie opisuje):
+Moduł z repozytorium UnturnedImages (`tools/UnturnedImages.Module`) dokłada do tego samego panelu swoje przyciski, ale nie jest potrzebny: jego eksport nazywa pliki po GUID, a nie po ID.
 
-1. Sklonuj repozytorium i zbuduj projekty `tools/UnturnedImages.Module` oraz `tools/UnturnedImages.Module.Bootstrapper`, np. `dotnet build -c Release`. Ścieżki do bibliotek gry ustaw w plikach `.csproj`, jeśli tego wymagają.
-2. Skopiuj `UnturnedImages.module` i zbudowane biblioteki do `Unturned/Modules/UnturnedImages/`.
-3. Uruchom grę. Moduł dodaje własny interfejs (`UI/UIManager`) i narzędzia `CustomImageTool` / `CustomVehicleTool`. Tam będzie eksport ikon i folder, do którego zapisuje pliki.
-
-Nie potwierdziłem jeszcze, którym przyciskiem albo komendą moduł zapisuje pliki ani w jakim folderze je zostawia. README repozytorium tego nie opisuje. Trzeba to sprawdzić w kodzie `tools/UnturnedImages.Module/UI` i `Images`, albo po prostu uruchomić moduł.
+Zapasowo: [sarshane/UnturnedImagesGenerator](https://github.com/sarshane/UnturnedImagesGenerator) (fork UnturnedImages, gotowy `UnturnedImages.zip` w wydaniach). Rozpakuj do `Unturned/Modules/UnturnedImages/`, uruchom grę bez BattlEye, F10, ustaw **Item: icon** (dokładna ikona z gry, nie własny render 3D) i **Name: ID**, potem **Export: Items** z samym **Official**. Pliki trafiają do `Extras/UnturnedImagesGenerator/Items/Official/<id>.png`, skąd import bierze je sam. To cudzy plik DLL w grze, więc tylko gdy narzędzie z Workshop zawiedzie.
 
 ## Dołączanie ikon do projektu
 
-Gdy masz folder z plikami `<id>.png` z gry:
-
 ```powershell
-python scripts/export_game_data.py --icons --icons-dir="C:\ścieżka\do\ikon"
+python scripts/export_game_data.py --icons
 ```
-
-Zamiast opcji `--icons-dir` możesz ustawić zmienną środowiskową `UNTURNED_ICONS`.
 
 Krok ikon:
 
-1. kopiuje pliki z tego folderu do `public/unturned/items/`,
-2. dociąga brakujące z UnturnedImages,
-3. sprawdza wszystkie ID: struktury, rekwizyty, surowce z przepisów, ładunki, łóżko i wyburzanie.
+1. bierze pliki z `<folder Unturned>/Extras/Icons/` (albo z folderu z opcji `--icons-dir=<folder>` lub zmiennej `UNTURNED_ICONS`); przyjmuje nazwy z gry (`<nazwa>_<id>.png`) i same `<id>.png`,
+2. kopiuje je do `public/unturned/items/<id>.png`,
+3. dociąga brakujące z UnturnedImages,
+4. sprawdza wszystkie ID: struktury, rekwizyty, surowce z przepisów, ładunki, łóżko i wyburzanie.
 
 Jeśli któryś przedmiot nie ma ikony, wypisuje listę i kończy się błędem. Dzięki temu nowy rekwizyt nie przejdzie bez ikony. Ten sam krok sprawdzania odpala się na końcu pełnego `npm run export:game`.
 

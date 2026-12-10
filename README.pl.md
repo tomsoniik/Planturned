@@ -5,104 +5,87 @@
 <h1 align="center">Untmatica</h1>
 
 <p align="center">
-  Planer baz do <b>Unturned</b>. Rysujesz bazę w 2D, potem chodzisz po niej w 3D na prawdziwej mapie z gry.
+  Planer baz do <b>Unturned</b>. Rysujesz bazę z góry, piętro po piętrze, a potem stawiasz ją w grze.
   <br>
   <a href="https://base-planner-unturned.vercel.app"><b>Otwórz w przeglądarce</b></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Polski</b> · <a href="https://base-planner-unturned.vercel.app/changelog">Changelog</a></p>
 
-<p align="center">
-  <img src="docs/demo.gif" alt="Demo: nowy projekt, podłogi, ściany, okna, drzwi, filary i dach w 2D, potem baza w 3D w dzień, o zmierzchu i w nocy" width="100%">
-</p>
-
-Nagranie pokazuje prawdziwą sesję w aplikacji: nowy projekt, 6 podłóg, ściany z oknami i drzwiami, filary w narożnikach, dach nad parterem i przejście do widoku 3D (dzień, zmierzch, noc).
-
 ## Co potrafi
 
-- **Planner: plan 2D jak w grze.** Podłogi, ściany, filary, dachy, schody i rampy z pięciu materiałów (klon, brzoza, sosna, metal, cegła). Ściany i filary same przyklejają się do krawędzi i narożników, kolizja jest widoczna od razu. Plan zajmuje cały ekran z pływającymi wyspami u góry (projekt, przełącznik Planner / Sandbox, mapa i warstwy), paskiem pięter po prawej, na dole pasek 9 slotów, a `E` otwiera okno ze wszystkimi klockami (najpierw Wszystko, potem filtry kategorii), materiały to filtry obok kategorii.
-- **Piętra.** Pasek po prawej jak przyciski w windzie, `+` dodaje kolejne; niższe widać pod spodem jako tło.
-- **Sandbox: 3D jak w grze.** Oryginalne modele struktur z plików Unturned. Pełny ekran z paskiem 9 slotów i ekwipunkiem (`E`), latanie albo chodzenie, stawianie i wyburzanie z celownika.
-- **Komendy na czacie.** `T` albo `/` otwiera czat: `/time night`, `/sky 150`, `/tp <x> <z>`, `/give metal_wall 3` i inne (`/help`). `Esc` otwiera menu ze sceną, mapą i klawiszami.
-- **Rekwizyty z gry.** W Sandboxie ekwipunek pod `E` ma zakładkę Rekwizyty z tym, co liczy się przy bazie: drzwi, bramy i drzwi podwójne, okiennice, szyby, drabiny, skrzynie, szafki, szafy, łóżka i łóżka polowe, flaga claimu i wieżyczki, z oryginalnymi modelami. Drzwi, bramy, okiennice i szyby idą w pasujący otwór ściany, drabiny przyczepiają się do otworu w dachu (kwadratowego i trójkątnego) i można się po nich wspinać, reszta stoi na dowolnej powierzchni pod celownikiem. Łóżka i flaga claimu pokazują zasięg claimu.
-- **Prawdziwe mapy jako sandbox.** Russia, Washington, PEI, Germany, Yukon i inne: teren, satelita, budynki i drzewa w skali 1:1, oświetlenie z plików mapy. Start na spawnie z gry, budowanie gdziekolwiek: na ziemi i w powietrzu naraz. `M` pokazuje mapę z twoją pozycją, `Ctrl C` / `Ctrl V` w 3D kopiuje bazę w inne miejsce.
-- **Limity z gry.** Maksymalna wysokość budowania, granica tlenu i strefy zakazu budowy dla każdej mapy ([docs/sky-limits.md](docs/sky-limits.md)).
-- **Zasięg claimu łóżka.** Okrąg pokazuje, gdzie nikt spoza grupy nic nie postawi.
+- **Plan z góry, który działa jak gra.** Podłogi, ściany, filary, dachy, schody i rampy z pięciu materiałów (klon, brzoza, sosna, metal, cegła). Ściany i filary same przyklejają się do krawędzi i narożników, a czerwony podgląd mówi, czemu klocek nie pasuje (ściana potrzebuje filarów na obu końcach, dach krawędzi, do której się przyczepi).
+- **Klocki pod ręką.** Na dole pasek 9 slotów, obok przycisk **Wszystkie klocki** (`E`) ze wszystkim, także z drzwiami, bramami, okiennicami, szybami, drabinami, schowkami, łóżkami i wieżyczkami.
+- **Dużo naraz.** `Ctrl` + przeciągnięcie wypełnia obszar podłogami, filarami albo ścianami. Narzędzie Kształt rysuje koło, prostokąt albo sześciokąt z płyt.
+- **Zaznaczanie i kopiowanie.** Klik, `Ctrl` + klik albo ramka zaznacza, dwuklik bierze całą bazę. Przeciągnięcie przesuwa, `Ctrl C` / `Ctrl V` / `Ctrl D` kopiuje.
+- **Piętra.** Lista po prawej, `+` dodaje kolejne; niższe piętro widać pod spodem jako cień.
+- **Zawsze podpowiedź.** Pasek u dołu planu mówi, co teraz zrobi klik. **Pomoc** w prawym górnym rogu prowadzi przez edytor krok po kroku.
+- **Raid i materiały.** HP i ładunki potrzebne na zaznaczony element oraz lista surowców do zebrania na cały projekt.
+- **Zasięg łóżka.** Okrąg pokazuje, gdzie nikt spoza grupy nic nie postawi.
 - **Bez konta.** Projekty zostają w przeglądarce. Bazę eksportujesz do pliku `.baseplan.json` i wysyłasz ekipie.
-- **Własne klawisze.** Wybór elementów, wyburzanie, łóżko, obrót, piętra i ruch w 3D do zmiany w zakładce Skróty.
-- **Polski i angielski.** Przełącznik PL / EN w menu i w edytorze; bez wyboru język bierze się z przeglądarki.
+- **Polski i angielski.** Przełącznik PL / EN w menu; bez wyboru język idzie za przeglądarką.
 
 ## Sterowanie
 
-Klawisze można zmienić w zakładce **Skróty** w oknie pod `E` (zapis w przeglądarce). Domyślne:
+Klawisze zmienisz w **Pomoc > Skróty klawiszowe** (zapis w przeglądarce). Domyślne:
 
-| Klawisz | Planner (2D) | Sandbox (3D) |
-| --- | --- | --- |
-| `1`-`9` | slot paska | slot paska (kółko: następny slot) |
-| `E` | okno: wszystkie klocki, budowle, kolor i skróty | ekwipunek: elementy do slotów paska |
-| `T`, `/` | | czat z komendami, `/help` pokazuje listę |
-| `M` | | mapa z twoją pozycją, klik teleportuje |
-| `Ctrl C` / `Ctrl V` | kopiuj / wklej | kopiuj całą bazę / wklej w celowniku |
-| `X` / `B` | wyburzanie / łóżko | wyburzanie / łóżko |
-| `R` | obrót | obrót |
-| `LPM` | postaw, zaznacz, przeciągnij | postaw albo wyburz w celowniku |
-| `PPM`, kółko | przesuwanie, przybliżenie | |
-| `PgUp` / `PgDn` | piętro wyżej / niżej | |
-| `Shift` + klik | zaznacz kilka | |
-| `Ctrl C` / `Ctrl V` | kopiuj / wklej (podgląd pod kursorem) | |
-| `Ctrl Z` / `Ctrl Y` | cofnij / ponów | |
-| `W A S D`, `Spacja`, `Q` | | ruch, w górę, w dół |
-| `F` | | otwórz albo zamknij drzwi, bramę, okiennicę lub klapę (w zasięgu ręki) |
-| `V` | | latanie albo chodzenie |
-| `Esc` | odłóż element | menu: scena, mapa, klawisze, widok 2D |
+| Klawisz | Działanie |
+| --- | --- |
+| `1`-`9` | klocek z paska |
+| `E` | wszystkie klocki |
+| `R` | obrót |
+| `X` / `B` | wyburzanie / łóżko |
+| `LPM` | postaw, zaznacz, przeciągnij |
+| `Ctrl` + przeciągnięcie | wypełnij obszar trzymanym klockiem |
+| `Ctrl` + klik, dwuklik | dodaj do zaznaczenia, zaznacz całą bazę |
+| `PPM`, kółko | przesuń plan, przybliż |
+| `PgUp` / `PgDn` | piętro wyżej / niżej |
+| `Ctrl C` / `Ctrl V` / `Ctrl D` | kopiuj / wklej / duplikuj |
+| `Ctrl Z` / `Ctrl Y` | cofnij / ponów |
+| `Delete` | usuń zaznaczenie |
+| `Esc` | odłóż klocek, odznacz |
 
 ## Technologie
 
-[Next.js 16](https://nextjs.org) (App Router), React 19, TypeScript, [three.js](https://threejs.org) z React Three Fiber i Drei, Zustand, Phosphor Icons. Hosting: [Vercel](https://vercel.com).
+[Next.js 16](https://nextjs.org) (App Router), React 19, TypeScript, Canvas 2D, Zustand, Phosphor Icons. Hosting: [Vercel](https://vercel.com).
 
-## Uruchomienie lokalne
+## Uruchomienie lokalnie
 
 ```bash
 npm install
-npm run export:game   # jednorazowo: dane z lokalnej instalacji gry
+npm run export:game   # opcjonalnie: dane z lokalnej instalacji gry
 npm run dev           # http://localhost:3000
 ```
 
-Bez eksportu aplikacja też działa: struktury są wtedy prostymi bryłami, a okno wyboru mapy pokazuje instrukcję.
+Bez eksportu aplikacja też działa: raid korzysta z wartości wpisanych w `src/lib/raid.ts`, a rekwizytów nie ma, dopóki ich lista nie zostanie wyeksportowana.
 
 ## Dane z gry
 
 `npm run export:game` uruchamia `scripts/export_game_data.py`. Skrypt sam znajduje Unturned w bibliotekach Steam.
-Ścieżkę można też podać ręcznie: `python scripts/export_game_data.py "D:\Steam\steamapps\common\Unturned"`.
+Ścieżkę można też podać: `python scripts/export_game_data.py "D:\Steam\steamapps\common\Unturned"`.
 
-Wymagania: Python 3.10+ oraz `pip install UnityPy numpy pillow`. Same tekstury terenu i drogi: `python scripts/export_game_data.py --terrain`. Same modele obiektów i drzew: `--scenery`.
+Wymagania: Python 3.10+ i `pip install UnityPy numpy pillow`.
 
-Co powstaje (pliki gry, tylko do użytku lokalnego, są w `.gitignore`):
+Co zapisuje (pliki z gry, tylko do użytku lokalnego, są w `.gitignore`):
 
 | Ścieżka | Źródło w grze |
 | --- | --- |
-| `public/game/structures.json` | modele 3D, kolory i wytrzymałość struktur (`Bundles/core.masterbundle`, `Bundles/Items/Structures/*.dat`) |
-| `public/game/props.json`, `public/game/props/<id>.json` | rekwizyty: barykady z listy w `src/lib/propCatalog.ts` (drzwi, bramy, okiennice, szyby, drabiny, schowki, łóżka, wieżyczki), lista z kategorią i wytrzymałością oraz osobny model 3D na plik (`Bundles/Items/Barricades/*.dat`). Sam ten eksport: `npm run export:game -- --props` |
-| `public/unturned/items/<id>.png` | ikony z [SilKsPlugins/UnturnedImages](https://github.com/SilksPlugins/UnturnedImages) (folder vanilla); brakujące są generowane z ikon tego samego kształtu |
-| `public/maps/<Mapa>/height.bin` | wysokości terenu (`Maps/<Mapa>/Landscape/Heightmaps`, co 4 m) |
-| `public/maps/<Mapa>/tiles/*.jpg` | satelita z gry (`Maps/<Mapa>/Map.png`) |
-| `public/maps/<Mapa>/meta.json` | rozmiar mapy (`Level.dat`), poziom wody (`Environment/Lighting.dat`), limity wysokości i strefy zakazu budowy (`Level.hierarchy`) |
-| `public/maps/<Mapa>/scene.json` | budynki, obiekty i drzewa 1:1 (`Level/Objects.dat`, `Terrain/Trees.dat`) |
-| `public/game/scenery/<guid>.json` | modele obiektów i drzew (LOD0, kolory palety) |
-| `public/maps/<Mapa>/splat_N.png`, `public/game/terrain/*.png` | tekstury podłoża i ich wagi co 4 m (`Landscape/Splatmaps`, materiały terenu z `Level.hierarchy`) |
-| `public/maps/<Mapa>/roads.json`, `roads/*.png` | drogi odtworzone z `Environment/Paths.dat`, `Roads.dat`, `Roads.unity3d` |
+| `public/game/props.json` | rekwizyty z listy w `src/lib/propCatalog.ts`: kategoria, wytrzymałość, przepis, wymiary, pivot drzwi i kolor (`Bundles/Items/Barricades/*.dat`, `Bundles/core.masterbundle`). Tylko to: `--props` |
+| `public/game/resources.json`, `public/game/explosives.json` | nazwy surowców z przepisów i obrażenia ładunków do kalkulatora raidu. Tylko to: `--recipes` |
+| `public/unturned/items/<id>.png` | ikony z [SilKsPlugins/UnturnedImages](https://github.com/SilksPlugins/UnturnedImages) (folder vanilla) albo wyeksportowane z gry ([docs/icons.md](docs/icons.md)). Samo sprawdzenie: `--icons` |
 
-Wymiary są zgodne z modelami gry: podłoga 6 × 6 m, poziom 4,5 m, ściana 5,6 × 4,25 m. W planie 1 m = 10 jednostek.
+Wymiary jak w grze: podłoga 6 × 6 m, poziom 4,5 m, ściana 5,6 × 4,25 m. Na planie 1 m = 10 jednostek.
 
 ## Struktura
 
 ```
-src/app/          strony: start, lista projektów, edytor /builder/[id]
-src/components/   edytor 3D, wybór mapy, teren i obiekty
-src/lib/          logika budowania, teren, modele z gry, projekty, tłumaczenia (i18n.ts)
-src/store/        stan aplikacji (Zustand)
-scripts/          eksport danych z instalacji gry
-docs/             notatki o mechanice gry, nagranie demo
+src/app/              strony: główna, lista projektów, edytor /builder/[id]
+src/components/       płótno planu, okno klocków, panele
+src/components/editor/  shell edytora: górny pasek, narzędzia, inspektor, pasek klocków, samouczek
+src/lib/              logika budowania, projekty, raid, tłumaczenia (i18n.ts)
+src/store/            stan aplikacji (Zustand)
+scripts/              eksport danych z gry
+docs/                 notatki (ikony)
 ```
 
 ## Autor

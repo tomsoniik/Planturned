@@ -16,8 +16,6 @@ export interface Media {
   end: number;
   /** Własny obrazek przed startem filmu; pusty = miniatura z YouTube */
   poster: string;
-  /** Obracana baza 3D na stronie głównej */
-  preview3d: boolean;
 }
 
 export type LinkIcon = 'github' | 'steam' | 'discord' | 'youtube' | 'link';
@@ -47,7 +45,7 @@ export type CmsKey = keyof CmsContent;
 
 export const CMS_DEFAULTS: CmsContent = {
   changelog: CHANGELOG,
-  media: { videoId: 'tPyg-Nm6bfg', start: 5, end: 68, poster: '', preview3d: true },
+  media: { videoId: 'tPyg-Nm6bfg', start: 5, end: 68, poster: '' },
   links: [
     { label: { pl: 'GitHub', en: 'GitHub' }, href: 'https://github.com/tomsoniik/Planturned', icon: 'github' },
     { label: { pl: 'Unturned na Steam', en: 'Unturned on Steam' }, href: 'https://store.steampowered.com/app/304930/Unturned/', icon: 'steam' },
@@ -109,7 +107,7 @@ export function parseMedia(v: unknown): Media {
   const start = int(o.start, 0, 36000, 'Start');
   const end = int(o.end, 0, 36000, 'Koniec');
   if (end !== 0 && end <= start) fail('Koniec musi być większy niż start (albo 0 = do końca filmu)');
-  return { videoId, start, end, poster: url(o.poster, 'Poster', true), preview3d: o.preview3d === true };
+  return { videoId, start, end, poster: url(o.poster, 'Poster', true) };
 }
 
 export function parseLinks(v: unknown): FooterLink[] {

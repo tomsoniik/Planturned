@@ -6,8 +6,8 @@
   Ikony: SilKsPlugins/UnturnedImages (folder vanilla), zapisane w public/unturned/items/<id>.png.
 
   Układ planu: 1 pole podłogi = 60 jednostek = 6 m (10 jednostek na metr). Poziom (floor): wysokość / 4,5 m
-  względem punktu odniesienia projektu. W 2D to pełne piętra 0..N, w 3D (sandbox) poziom bierze się z terenu
-  albo wysokości, na której stawiasz, więc bywa ułamkowy; poziomy porównujemy z tolerancją. Warstwy:
+  względem punktu odniesienia projektu. Na planie to pełne piętra 0..N; stare projekty z usuniętego widoku 3D
+  i drzwi w otworach mają poziomy ułamkowe, więc poziomy porównujemy z tolerancją. Warstwy:
     - płyty: podłogi (poziom L) oraz dachy, otwory, schody i rampy (Construct Roof, fizycznie na L+1)
     - ściany i ich warianty stoją na krawędziach płyt
     - filary i słupki stoją w narożnikach płyt
@@ -45,7 +45,7 @@ export interface BuildItem {
   armor?: 'low' | 'high';
   /** Wytrzymałość w grze (Health z pliku .dat). */
   health?: number;
-  /** Rekwizyt (barykada z gry): kategoria w ekwipunku 3D. */
+  /** Rekwizyt (barykada z gry): kategoria w oknie klocków. */
   category?: string;
   /** Nazwa po polsku (rekwizyty, propCatalog); bez niej obie wersje pokazują `name`. */
   namePl?: string;
@@ -65,8 +65,6 @@ export interface PlacedItem {
   rotation: number; // stopnie
   customColor?: string;
   floor?: number;
-  /** Drzwi, brama, okiennica albo klapa otwarta (klawisz interakcji w 3D). */
-  open?: boolean;
 }
 
 export const SIDE = 60;
@@ -276,36 +274,14 @@ const DOOR_FRAMES: Record<string, PartId> = { Door: 'doorway', Gate: 'garage', S
 export const isDoorLike = (def?: BuildItem) => def?.shape === 'prop' && !!def.build && def.build in DOOR_FRAMES;
 /** Da się otworzyć i zamknąć klawiszem interakcji (szyba stoi na stałe). */
 export const isOpenable = (def?: BuildItem) => def?.shape === 'hatch' || (isDoorLike(def) && def!.build !== 'Glass');
-export const isGlass = (def?: BuildItem) => def?.shape === 'prop' && def.build === 'Glass';
-export const isLadder = (def?: BuildItem) => def?.shape === 'prop' && def.build === 'Ladder';
-
-/**
- * Animacja otwierania jak w grze (klamka na modelu wskazuje zawias):
- * - door: drzwi obracają się o 90° na lewej krawędzi (klamka po prawej),
- * - gate: brama do ściany garażowej unosi się na górnej krawędzi jak brama garażowa (klamka na dole, pośrodku),
- * - double: okiennica i drzwi podwójne to dwa skrzydła na zewnętrznych krawędziach (klamki przy środku),
- * - hatch: klapa w dachu podnosi się na krawędzi.
- */
-export type OpenStyle = 'door' | 'gate' | 'double' | 'hatch';
-export function openStyle(def?: BuildItem): OpenStyle | null {
-  if (!isOpenable(def)) return null;
-  if (def!.shape === 'hatch') return 'hatch';
-  if (def!.build === 'Shutter' || /doubledoor/i.test(def!.name)) return 'double';
-  if (def!.build === 'Gate') return 'gate';
-  return 'door';
-}
 
 // --- Otwory w dachu: klapy i drabiny ---
 
 export const isHole = (def?: BuildItem) => def?.part === 'hole' || def?.part === 'tri_hole';
-/** Otwór w modelach z gry: kwadrat 1,6 m; w trójkątnym dachu przesunięty o 0,267 m od środka ku podstawie (lokalne +Z). */
-const HOLE_HALF = 0.8;
+/** Otwór w trójkątnym dachu z gry jest przesunięty o 0,267 m od środka ku podstawie (lokalne +Z). */
 const TRI_HOLE_SHIFT = 0.267;
-/** Drabina z gry: 4,25 m wysokości, 0,19 m grubości. */
-const LADDER_HEIGHT = 4.25;
-const LADDER_HALF_DEPTH = 0.094;
 
-/** Punkt lokalnego układu elementu (m, oś Z jak w modelu 3D) w układzie planu. */
+/** Punkt lokalnego układu elementu (m, oś Z jak w modelu z gry) w układzie planu. */
 function localToPlan(item: PlacedItem, lx: number, lz: number): Point {
   const r = (item.rotation * Math.PI) / 180;
   return {
@@ -319,62 +295,6 @@ export function holeOpening(hole: PlacedItem, def: BuildItem): Point {
   return localToPlan(hole, 0, def.part === 'tri_hole' ? TRI_HOLE_SHIFT : 0);
 }
 
-/**
- * Drabina w otworze dachu (kwadratowym albo trójkątnym): stoi przy krawędzi otworu, plecami do niej, od podłogi
- * poziomu niżej do spodu klapy, więc wchodzi się nią prosto przez otwór. Otwór najbliżej celownika (do 8 m,
- * ok. 25° od osi, jak sloty ścian). Domyślnie przy krawędzi naprzeciw gracza, R przekłada na kolejną.
- */
-export function findLadderSlot(def: BuildItem, items: PlacedItem[], ray: AimRay, turn: number) {
-  let best: { hole: PlacedItem; at: Point } | null = null;
-  let bestScore = SLOT_RANGE * SLOT_RANGE;
-  const m = 1 / UNITS_PER_METER;
-  for (const item of items) {
-    const d = findDef(item.itemId);
-    if (!isHole(d)) continue;
-    const at = holeOpening(item, d!);
-    const dx = at.x * m - ray.origin.x;
-    const dy = ((item.floor || 0) + 1) * LEVEL_HEIGHT - ray.origin.y;
-    const dz = at.y * m - ray.origin.z;
-    const d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 > SLOT_RANGE * SLOT_RANGE) continue;
-    const cos = (dx * ray.dir.x + dy * ray.dir.y + dz * ray.dir.z) / Math.sqrt(d2);
-    if (cos < SLOT_COSINE) continue;
-    const score = (1 - cos) * d2;
-    if (score < bestScore) {
-      best = { hole: item, at };
-      bestScore = score;
-    }
-  }
-  if (!best) return null;
-  const { hole, at } = best;
-  // krawędź naprzeciw gracza: kierunek drabiny (lokalne +Z) najbliżej kierunku patrzenia
-  let edge = 0, dot = -Infinity;
-  for (let k = 0; k < 4; k++) {
-    const r = ((hole.rotation + k * 90) * Math.PI) / 180;
-    const v = -Math.sin(r) * ray.dir.x + Math.cos(r) * ray.dir.z;
-    if (v > dot) {
-      dot = v;
-      edge = k;
-    }
-  }
-  const rotation = normalizeAngle(hole.rotation + ((edge + turn) % 4) * 90);
-  const r = (rotation * Math.PI) / 180;
-  const inset = HOLE_HALF - LADDER_HALF_DEPTH - 0.02;
-  const preview: PlacedItem = {
-    id: 'preview',
-    itemId: def.id,
-    x: Math.round((at.x - Math.sin(r) * inset * UNITS_PER_METER) * 100) / 100,
-    y: Math.round((at.y + Math.cos(r) * inset * UNITS_PER_METER) * 100) / 100,
-    rotation,
-    // góra drabiny 0,1 m pod otworem (zamknięta klapa leży nad nią)
-    floor: roundLevel((hole.floor || 0) + (LEVEL_HEIGHT - 0.1 - LADDER_HEIGHT) / LEVEL_HEIGHT),
-  };
-  const taken = items.some(
-    (o) => isLadder(findDef(o.itemId)) && Math.hypot(o.x - preview.x, o.y - preview.y) < 3 && Math.abs((o.floor || 0) - preview.floor!) < 0.1,
-  );
-  return { preview, valid: !taken };
-}
-
 // Ściany z gry (structures.json): spód 0,125 m nad poziomem, wysokość 4,25 m, środek 2,13 m nad spodem.
 const WALL_BOTTOM = 0.125;
 const WALL_HALF = 2.13;
@@ -382,50 +302,6 @@ const WALL_HALF = 2.13;
 // wysokość nad spodem ściany, taka sama dla wszystkich materiałów. Pivot drzwi jest w połowie ich wysokości,
 // więc drzwi 2,8 m stoją 6 cm nad progiem i chowają górę we framudze (otwór ma 2,84 m), jak w grze.
 const SLOT_HEIGHT: Partial<Record<PartId, number>> = { doorway: 1.463, garage: 1.965, window: 2.14 };
-
-/**
- * Miejsce dla drzwi, bramy albo okiennicy: otwór pasującej ściany najbliżej celownika (do 8 m, ok. 25° od osi,
- * jak sloty ścian), więc działa także gdy promień leci przez pusty otwór. Pivot elementu trafia w slot otworu,
- * jak w grze. turn (R) odwraca element o 180°, czyli na drugą stronę ściany. Zajęty otwór = nie pasuje.
- */
-export function findDoorSlot(def: BuildItem, items: PlacedItem[], ray: AimRay, turn: number) {
-  const part = def.build ? DOOR_FRAMES[def.build] : undefined;
-  if (!part) return null;
-  const m = 1 / UNITS_PER_METER;
-  let best: PlacedItem | null = null;
-  let bestScore = SLOT_RANGE * SLOT_RANGE;
-  for (const item of items) {
-    if (findDef(item.itemId)?.part !== part) continue;
-    const dx = item.x * m - ray.origin.x;
-    const dy = (item.floor || 0) * LEVEL_HEIGHT + WALL_BOTTOM + WALL_HALF - ray.origin.y;
-    const dz = item.y * m - ray.origin.z;
-    const d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 > SLOT_RANGE * SLOT_RANGE) continue;
-    const cos = (dx * ray.dir.x + dy * ray.dir.y + dz * ray.dir.z) / Math.sqrt(d2);
-    if (cos < SLOT_COSINE) continue;
-    const score = (1 - cos) * d2;
-    if (score < bestScore) {
-      best = item;
-      bestScore = score;
-    }
-  }
-  if (!best) return null;
-  const height = def.size?.[1] ?? 2.8;
-  const bottom = WALL_BOTTOM + (SLOT_HEIGHT[part] ?? WALL_HALF) - (def.pivot ?? height / 2);
-  const floor = roundLevel((best.floor || 0) + bottom / LEVEL_HEIGHT);
-  const preview: PlacedItem = {
-    id: 'preview',
-    itemId: def.id,
-    x: best.x,
-    y: best.y,
-    rotation: normalizeAngle(best.rotation + (turn % 2) * 180),
-    floor,
-  };
-  const taken = items.some(
-    (o) => isDoorLike(findDef(o.itemId)) && Math.hypot(o.x - best!.x, o.y - best!.y) < 3 && Math.abs((o.floor || 0) - floor) < 0.1,
-  );
-  return { preview, valid: !taken };
-}
 
 /** W grze dachy, otwory, schody i rampy to Construct Roof: stoją na wysokości dachu danego poziomu. */
 export const isRoofLayer = (def?: BuildItem) =>
@@ -539,7 +415,7 @@ export function polygonsIntersect(poly1: Point[], poly2: Point[]) {
   return true;
 }
 
-// --- Snapowanie (wspólne dla 2D i 3D) ---
+// --- Snapowanie ---
 
 export interface PlacementInput {
   def: BuildItem;
@@ -548,11 +424,6 @@ export interface PlacementInput {
   floor: number;
   /** Licznik wciśnięć R. */
   turn: number;
-  /**
-   * 3D (sandbox): poziomy dokładne, podłoga na dowolnej wysokości (grunt sprawdza widok 3D).
-   * 2D: poziomy porównywane po zaokrągleniu do pięter, podłogi tylko na parterze.
-   */
-  free?: boolean;
 }
 
 export interface PlacementResult {
@@ -563,15 +434,16 @@ export interface PlacementResult {
 
 const SNAP_DIST = 30;
 
-export function computePlacement({ def, items, cursor, floor, turn, free = false }: PlacementInput): PlacementResult {
+export function computePlacement({ def, items, cursor, floor, turn }: PlacementInput): PlacementResult {
   if (def.shape === 'remover') return { preview: null, valid: false, snapPoint: null };
 
   let base = { id: 'preview', itemId: def.id, floor };
-  // Element przyczepiony do płyty bierze jej dokładny poziom (w 2D płyta mogła powstać w 3D na terenie).
+  // Element przyczepiony do płyty bierze jej dokładny poziom (stare projekty mają płyty na wysokości terenu).
   const at = (level: number) => (base = { ...base, floor: level });
-  const same = free ? sameLevel : (a: number, b: number) => Math.round(a) === Math.round(b);
-  // W 2D podłogi stawia się tylko na parterze; wyższe kondygnacje to dachy poziomu niżej. W 3D decyduje grunt.
-  const groundOnly = !free && isFloorPart(def) && floor > 0;
+  // poziomy porównywane po zaokrągleniu do pięter
+  const same = (a: number, b: number) => Math.round(a) === Math.round(b);
+  // Podłogi stawia się tylko na parterze; wyższe kondygnacje to dachy poziomu niżej.
+  const groundOnly = isFloorPart(def) && floor > 0;
   const freeRotation = def.shape === 'triangle' ? (turn * 60) % 360 : def.shape === 'wall' ? (turn * 90) % 360 : (turn * 90) % 360;
 
   // Płyty, na których stoją ściany/filary na tym poziomie, oraz sąsiednie płyty tej samej warstwy.
@@ -695,6 +567,420 @@ export function computePlacement({ def, items, cursor, floor, turn, free = false
   }
 
   return { preview, valid: !groundOnly && isPlacementValid(def, preview, items), snapPoint };
+}
+
+/** Czy element da się wypełniać obszarem (Ctrl + przeciągnięcie w 2D). */
+export const canFill = (def?: BuildItem) => !!def && (def.shape === 'square' || def.shape === 'pillar' || def.shape === 'wall');
+
+/**
+ * Wypełnianie obszaru (Ctrl + przeciągnięcie z A do B w 2D): trzymany element w każdym wolnym miejscu prostokąta.
+ * - Kwadratowe płyty: siatka od pierwszej płyty (stawianej jak zwykle w A, więc przyczepia się do istniejącej
+ *   konstrukcji). Podłogi rozlewają się od A i nie przechodzą przez ściany: w obramowaniu wypełniają tylko jego wnętrze.
+ * - Filary: każdy narożnik płyt bieżącego poziomu w prostokącie.
+ * - Ściany: zewnętrzne krawędzie płyt w prostokącie (tylko tam, gdzie stoją filary, jak w grze).
+ * Elementy, które się nie mieszczą (zajęte, bez podparcia), są pomijane.
+ */
+export function computeFill({ def, items, a, b, floor, turn }: {
+  def: BuildItem;
+  items: PlacedItem[];
+  a: Point;
+  b: Point;
+  floor: number;
+  turn: number;
+}): PlacedItem[] {
+  if (!canFill(def)) return [];
+  const minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
+  const minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
+  const inBox = (p: Point, pad = 0) => p.x >= minX - pad && p.x <= maxX + pad && p.y >= minY - pad && p.y <= maxY + pad;
+  const out: PlacedItem[] = [];
+  let acc = items;
+  const tryAdd = (cand: PlacedItem) => {
+    if (!isPlacementValid(def, cand, acc)) return false;
+    const item = { ...cand, id: `fill-${out.length}` };
+    out.push(item);
+    acc = [...acc, item];
+    return true;
+  };
+
+  if (def.shape === 'square') {
+    const first = computePlacement({ def, items, cursor: a, floor, turn });
+    if (!first.preview || !first.valid) return [];
+    const p0 = first.preview;
+    const r = (p0.rotation * Math.PI) / 180;
+    const u = { x: Math.cos(r) * SIDE, y: Math.sin(r) * SIDE };
+    const v = { x: -Math.sin(r) * SIDE, y: Math.cos(r) * SIDE };
+    const at = (i: number, j: number): PlacedItem => ({
+      ...p0,
+      x: round3(p0.x + i * u.x + j * v.x),
+      y: round3(p0.y + i * u.y + j * v.y),
+    });
+    // ściany na tym poziomie: podłoga nie przechodzi przez krawędź, na której stoi ściana
+    const walls = isFloorPart(def)
+      ? items.filter((i) => findDef(i.itemId)?.shape === 'wall' && sameLevel(i.floor || 0, p0.floor || 0))
+      : [];
+    const blocked = (c1: PlacedItem, c2: PlacedItem) => {
+      const m = { x: (c1.x + c2.x) / 2, y: (c1.y + c2.y) / 2 };
+      return walls.some((w) => Math.hypot(w.x - m.x, w.y - m.y) < 2);
+    };
+    // pola siatki od tego pod A do tego pod B (pierwsza płyta mogła przyczepić się obok A, więc liczymy oba końce)
+    const cell = (p: Point) => {
+      const d = { x: p.x - p0.x, y: p.y - p0.y };
+      return [Math.round((d.x * u.x + d.y * u.y) / (SIDE * SIDE)), Math.round((d.x * v.x + d.y * v.y) / (SIDE * SIDE))];
+    };
+    const [ia, ja] = cell(a), [ib, jb] = cell(b);
+    const i0 = Math.min(0, ia, ib), i1 = Math.max(0, ia, ib), j0 = Math.min(0, ja, jb), j1 = Math.max(0, ja, jb);
+    const inRange = (i: number, j: number) => i >= i0 && i <= i1 && j >= j0 && j <= j1;
+    // rozlewanie od A po sąsiednich polach z zakresu (limit chroni przed ogromnym obszarem)
+    const key = (i: number, j: number) => `${i},${j}`;
+    const seen = new Set([key(0, 0)]);
+    const queue: [number, number][] = [[0, 0]];
+    tryAdd(p0);
+    while (queue.length && out.length < 400) {
+      const [i, j] = queue.shift()!;
+      const here = at(i, j);
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ni = i + di, nj = j + dj;
+        if (seen.has(key(ni, nj))) continue;
+        const next = at(ni, nj);
+        if (!inRange(ni, nj) || blocked(here, next)) continue;
+        seen.add(key(ni, nj));
+        tryAdd(next);
+        queue.push([ni, nj]);
+      }
+    }
+    return out;
+  }
+
+  // Filary i ściany: miejsca na płytach, na których stoją (fizyczny poziom == floor), jak w computePlacement
+  const slabs = items
+    .map((item) => ({ item, def: findDef(item.itemId) }))
+    .filter((s): s is { item: PlacedItem; def: BuildItem } => isSlab(s.def) && Math.round(slabLevel(s.item, s.def!)) === Math.round(floor));
+  const spots: PlacedItem[] = [];
+  const near = (p: Point) => spots.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 1);
+  if (def.shape === 'pillar') {
+    slabs.forEach(({ item, def: d }) => {
+      const level = slabLevel(item, d);
+      getPolygonVertices(d.shape, item.x, item.y, item.rotation).forEach((p) => {
+        if (inBox(p, 4) && !near(p)) spots.push({ id: '', itemId: def.id, floor: level, x: round3(p.x), y: round3(p.y), rotation: 0 });
+      });
+    });
+  } else {
+    // krawędź zewnętrzna = tylko jedna płyta ją ma
+    const edges = slabs.flatMap(({ item, def: d }) =>
+      getEdges(d.shape as SlabShape, item.x, item.y, item.rotation).map((e) => ({ e, level: slabLevel(item, d) })),
+    );
+    edges.forEach(({ e, level }) => {
+      const shared = edges.filter((o) => Math.hypot(o.e.x - e.x, o.e.y - e.y) < 1).length > 1;
+      if (shared || !inBox(e, 4) || near(e)) return;
+      spots.push({ id: '', itemId: def.id, floor: level, x: round3(e.x), y: round3(e.y), rotation: normalizeAngle(e.angle + 90 + (turn % 2) * 180) });
+    });
+  }
+  spots.forEach(tryAdd);
+  return out;
+}
+
+// --- Kształty (narzędzie Kształt w 2D): elipsa, prostokąt i sześciokąt z kwadratowych i trójkątnych płyt ---
+//
+// Kształt rysuje się jak w programie graficznym: ramka od narożnika do narożnika, potem uchwyty rozciągają ją
+// w każdej osi osobno. Płyty mają stałe wymiary, więc ramka przeskakuje do najbliższego rozmiaru, który da się ułożyć.
+
+export type ShapeKind = 'ellipse' | 'rect' | 'hex';
+export type ShapeLayer = 'floor' | 'roof';
+export interface ShapeOptions {
+  kind: ShapeKind;
+  material: MaterialId;
+  layer: ShapeLayer;
+  /** 0 = pełny kształt, 1-3 = samo obramowanie o tylu pasach płyt. */
+  ring: number;
+}
+export const SHAPE_KINDS: ShapeKind[] = ['ellipse', 'rect', 'hex'];
+/** Obrót kształtu pod R: co 30°, bo tyle wynoszą kąty między krawędziami kwadratów i trójkątów. */
+export const SHAPE_TURN = 30;
+/** Największy bok ramki (w płytach) i limit płyt w podglądzie, który liczy się przy każdym ruchu myszy. */
+const SHAPE_MAX_SIDE = 30;
+const SHAPE_MAX_TILES = 2500;
+/** Szerokość dwunastokąta o boku 1 (od boku do boku): 2 + √3. */
+const DODECAGON_W = 2 + Math.sqrt(3);
+const HEX_H = Math.sqrt(3);
+
+type Tile = { shape: SlabShape; x: number; y: number; rotation: number };
+const add = (a: Point, b: Point, k = 1): Point => ({ x: a.x + b.x * k, y: a.y + b.y * k });
+const dir = (deg: number, len = 1): Point => ({ x: Math.cos((deg * Math.PI) / 180) * len, y: Math.sin((deg * Math.PI) / 180) * len });
+
+/** Trójkąt o wierzchołkach p (środek = środek ciężkości; obrót 0 = wierzchołek u góry, powtarza się co 120°). */
+function triTile(p: Point[]): Tile {
+  const cx = (p[0].x + p[1].x + p[2].x) / 3, cy = (p[0].y + p[1].y + p[2].y) / 3;
+  const angle = (Math.atan2(p[0].y - cy, p[0].x - cx) * 180) / Math.PI;
+  return { shape: 'triangle', x: cx, y: cy, rotation: normalizeAngle(angle + 90) % 120 };
+}
+
+/** Równoległobok A, A+u*n, A+v*m podzielony na kwadraty (u, v: prostopadłe wektory o długości SIDE). */
+function squareTiles(a: Point, u: Point, v: Point, n: number, m: number): Tile[] {
+  const rotation = normalizeAngle((Math.atan2(u.y, u.x) * 180) / Math.PI) % 90;
+  const out: Tile[] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < m; j++) {
+      const c = add(add(a, u, i + 0.5), v, j + 0.5);
+      out.push({ shape: 'square', x: c.x, y: c.y, rotation });
+    }
+  }
+  return out;
+}
+
+/** Trójkąt A, B, C (bok n * SIDE) podzielony na n² trójkątów o boku SIDE. */
+function triangleTiles(a: Point, b: Point, c: Point, n: number): Tile[] {
+  const u = { x: (b.x - a.x) / n, y: (b.y - a.y) / n };
+  const v = { x: (c.x - a.x) / n, y: (c.y - a.y) / n };
+  const at = (i: number, j: number) => add(add(a, u, i), v, j);
+  const out: Tile[] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; i + j < n; j++) {
+      out.push(triTile([at(i, j), at(i + 1, j), at(i, j + 1)]));
+      if (i + j < n - 1) out.push(triTile([at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)]));
+    }
+  }
+  return out;
+}
+
+/**
+ * Pas wstawiany w rozcięcie: równoległobok p, q, q+t, p+t. Odcinek prostopadły do t daje kwadraty,
+ * odcinek pod kątem 60° albo 120° do t daje romby z dwóch trójkątów (innych kątów ścieżki cięcia nie używamy).
+ */
+function stripTiles(p: Point, q: Point, t: Point): Tile[] {
+  const len = Math.hypot(q.x - p.x, q.y - p.y), tl = Math.hypot(t.x, t.y);
+  const m = Math.round(len / SIDE), k = Math.round(tl / SIDE);
+  if (!m || !k) return [];
+  const s = { x: ((q.x - p.x) / len) * SIDE, y: ((q.y - p.y) / len) * SIDE };
+  const u = { x: (t.x / tl) * SIDE, y: (t.y / tl) * SIDE };
+  if (Math.abs(s.x * u.x + s.y * u.y) < 1) return squareTiles(p, u, s, k, m);
+  const out: Tile[] = [];
+  for (let i = 0; i < k; i++) {
+    for (let j = 0; j < m; j++) {
+      const a = add(add(p, u, i), s, j), b = add(a, u), c = add(b, s), d = add(a, s);
+      if (Math.abs(Math.hypot(b.x - d.x, b.y - d.y) - SIDE) < 1) out.push(triTile([a, b, d]), triTile([b, c, d]));
+      else out.push(triTile([a, b, c]), triTile([a, c, d]));
+    }
+  }
+  return out;
+}
+
+/** Wartość łamanej (monotonicznej wzdłuż osi `along`) w punkcie v. */
+function pathAt(path: Point[], along: 'x' | 'y', v: number) {
+  const other = along === 'x' ? 'y' : 'x';
+  for (let i = 0; i < path.length - 1; i++) {
+    const p = path[i], q = path[i + 1];
+    if (v >= Math.min(p[along], q[along]) - 1e-6 && v <= Math.max(p[along], q[along]) + 1e-6) {
+      const span = q[along] - p[along];
+      return span === 0 ? p[other] : p[other] + ((v - p[along]) / span) * (q[other] - p[other]);
+    }
+  }
+  return v < path[0][along] ? path[0][other] : path[path.length - 1][other];
+}
+
+/**
+ * Rozcięcie układu płyt wzdłuż łamanej z ich krawędzi i rozsunięcie o t: płyty po jednej stronie przesuwają się,
+ * a szparę wypełniają pasy. Ścieżka pionowa (along 'y') przesuwa to, co na prawo; pozioma (along 'x') to, co nad nią.
+ */
+function cutAndStretch(tiles: Tile[], path: Point[], along: 'x' | 'y', t: Point): Tile[] {
+  const moved = tiles.map((tile) => {
+    const side = along === 'y' ? tile.x > pathAt(path, 'y', tile.y) : tile.y < pathAt(path, 'x', tile.x);
+    return side ? { ...tile, x: tile.x + t.x, y: tile.y + t.y } : tile;
+  });
+  const strips = path.slice(0, -1).flatMap((p, i) => stripTiles(p, path[i + 1], t));
+  return [...moved, ...strips];
+}
+
+/**
+ * Płyty kształtu w jego własnym układzie (środek ramki w 0,0, bez obrotu):
+ * - elipsa: dwunastokąt o boku n (sześciokąt z trójkątów w środku, kwadraty na jego bokach, trójkąty w szczelinach),
+ *   rozcięty przez środek i rozsunięty o kx płyt w poziomie i ky w pionie,
+ * - prostokąt: w × h kwadratów,
+ * - sześciokąt: płaski u góry, z trójkątów, rozsunięty o kx w poziomie.
+ */
+function shapeLocalTiles(fit: ShapeFit): Tile[] {
+  const O = { x: 0, y: 0 };
+  if (fit.kind === 'rect') {
+    return squareTiles({ x: (-fit.cols * SIDE) / 2, y: (-fit.rows * SIDE) / 2 }, { x: SIDE, y: 0 }, { x: 0, y: SIDE }, fit.cols, fit.rows);
+  }
+  const { n, kx, ky } = fit;
+  const L = n * SIDE;
+  if (fit.kind === 'hex') {
+    const H = Array.from({ length: 6 }, (_, k) => dir(60 * k, L));
+    let tiles: Tile[] = [];
+    for (let k = 0; k < 6; k++) tiles.push(...triangleTiles(O, H[k], H[(k + 1) % 6], n));
+    if (kx) tiles = cutAndStretch(tiles, [H[4], O, H[1]], 'y', { x: kx * SIDE, y: 0 });
+    return tiles.map((t) => ({ ...t, x: t.x - (kx * SIDE) / 2 }));
+  }
+  // dwunastokąt obrócony o 30°: boki z kwadratów po lewej i prawej, z trójkątów u góry i u dołu
+  const H = Array.from({ length: 6 }, (_, k) => dir(30 + 60 * k, L));
+  let tiles: Tile[] = [];
+  for (let k = 0; k < 6; k++) {
+    const h0 = H[k], h1 = H[(k + 1) % 6];
+    const normal = 60 + 60 * k; // na zewnątrz krawędzi h0-h1
+    tiles.push(...triangleTiles(O, h0, h1, n));
+    tiles.push(...squareTiles(h0, { x: (h1.x - h0.x) / n, y: (h1.y - h0.y) / n }, dir(normal, SIDE), n, n));
+    tiles.push(...triangleTiles(h1, add(h1, dir(normal, L)), add(h1, dir(normal + 60, L)), n));
+  }
+  // cięcie pionowe: górny róg, wierzchołek u góry, środek, wierzchołek u dołu, dolny róg (krawędzie pod 60°, 90°, 120°)
+  if (kx) tiles = cutAndStretch(tiles, [add(H[4], dir(300, L)), H[4], O, H[1], add(H[1], dir(60, L))], 'y', { x: kx * SIDE, y: 0 });
+  // cięcie poziome (po rozsunięciu w poziomie): lewy bok, lewy górny wierzchołek, środek, prawy górny wierzchołek, prawy bok
+  const tx = kx * SIDE;
+  if (ky) {
+    const path = [add(H[3], { x: -L, y: 0 }), H[3], O, { x: tx, y: 0 }, add(H[5], { x: tx, y: 0 }), add(H[5], { x: tx + L, y: 0 })];
+    tiles = cutAndStretch(tiles, path.filter((p, i) => i === 0 || Math.hypot(p.x - path[i - 1].x, p.y - path[i - 1].y) > 1e-6), 'x', { x: 0, y: -ky * SIDE });
+  }
+  return tiles.map((t) => ({ ...t, x: t.x - tx / 2, y: t.y + (ky * SIDE) / 2 }));
+}
+
+/** Rozmiar kształtu dopasowany do ramki: wymiary ramki (ze znakiem kierunku) w jednostkach planu i parametry płyt. */
+export type ShapeFit =
+  | { kind: 'rect'; w: number; h: number; cols: number; rows: number }
+  | { kind: 'ellipse' | 'hex'; w: number; h: number; n: number; kx: number; ky: number };
+
+/**
+ * Najbliższy rozmiar, który da się ułożyć z płyt, dla ramki dw × dh (jednostki planu, w układzie kształtu).
+ * lock (Shift): równe boki, czyli koło, kwadrat, foremny sześciokąt.
+ */
+export function fitShapeBox(kind: ShapeKind, dw: number, dh: number, lock = false): ShapeFit {
+  const sx = dw < 0 ? -1 : 1, sy = dh < 0 ? -1 : 1;
+  let W = Math.min(Math.abs(dw) / SIDE, SHAPE_MAX_SIDE), H = Math.min(Math.abs(dh) / SIDE, SHAPE_MAX_SIDE);
+  if (lock) W = H = Math.max(W, H);
+  if (kind === 'rect') {
+    const cols = Math.max(1, Math.round(W)), rows = Math.max(1, Math.round(H));
+    return { kind, w: sx * cols * SIDE, h: sy * rows * SIDE, cols, rows };
+  }
+  if (kind === 'hex') {
+    const n = Math.max(1, lock ? Math.round(W / 2) : Math.min(Math.round(H / HEX_H), Math.max(1, Math.floor(W / 2 + 0.25))));
+    const kx = lock ? 0 : Math.max(0, Math.round(W - 2 * n));
+    return { kind, w: sx * (2 * n + kx) * SIDE, h: sy * n * HEX_H * SIDE, n, kx, ky: 0 };
+  }
+  const n = Math.max(1, Math.round(Math.min(W, H) / DODECAGON_W));
+  const kx = lock ? 0 : Math.max(0, Math.round(W - DODECAGON_W * n));
+  const ky = lock ? 0 : Math.max(0, Math.round(H - DODECAGON_W * n));
+  return { kind, w: sx * (DODECAGON_W * n + kx) * SIDE, h: sy * (DODECAGON_W * n + ky) * SIDE, n, kx, ky };
+}
+
+/** Wymiary kształtu w metrach do podpisu przy ramce, np. "22 × 15 m". */
+export const shapeSizeLabel = (fit: ShapeFit) =>
+  `${Math.round(Math.abs(fit.w) / UNITS_PER_METER)} × ${Math.round(Math.abs(fit.h) / UNITS_PER_METER)} m`;
+
+/**
+ * Obramowanie: płyty dotykające zewnętrznego brzegu kształtu (choćby wierzchołkiem, żeby pas trójkątów był ciągły),
+ * a dla grubości 2+ kolejne pasy do środka.
+ */
+function ringTiles(tiles: Tile[], thickness: number): Tile[] {
+  const key = (p: Point) => `${Math.round(p.x * 10)},${Math.round(p.y * 10)}`;
+  const verts = tiles.map((t) => getPolygonVertices(t.shape, t.x, t.y, t.rotation).map(key));
+  const edgeCount = new Map<string, number>();
+  verts.forEach((vs) => vs.forEach((v, i) => {
+    const w = vs[(i + 1) % vs.length];
+    const e = v < w ? `${v}|${w}` : `${w}|${v}`;
+    edgeCount.set(e, (edgeCount.get(e) ?? 0) + 1);
+  }));
+  let front = new Set<string>();
+  edgeCount.forEach((n, e) => {
+    if (n === 1) e.split('|').forEach((v) => front.add(v));
+  });
+  const picked = new Set<number>();
+  for (let layer = 0; layer < thickness; layer++) {
+    const next = new Set<string>();
+    verts.forEach((vs, i) => {
+      if (picked.has(i) || !vs.some((v) => front.has(v))) return;
+      picked.add(i);
+      vs.forEach((v) => next.add(v));
+    });
+    front = next;
+  }
+  return tiles.filter((_, i) => picked.has(i));
+}
+
+/** Ramka kształtu na planie: narożnik `a`, obrót osi i wymiary ze znakiem (w dopasowaniu `fit`). */
+export interface ShapeBox {
+  a: Point;
+  rotation: number;
+  fit: ShapeFit;
+}
+
+/** Narożnik do zaczepienia ramki: najbliższy róg płyty tej samej warstwy (z jej obrotem) albo siatka co pół płyty. */
+export function shapeAnchor(items: PlacedItem[], p: Point, floor: number, layer: ShapeLayer): { point: Point; rotation: number | null } {
+  const level = floor + (layer === 'roof' ? 1 : 0);
+  let best = SNAP_DIST;
+  let found: { point: Point; rotation: number } | null = null;
+  items.forEach((item) => {
+    const d = findDef(item.itemId);
+    if (!isSlab(d) || Math.abs(item.x - p.x) > 80 || Math.abs(item.y - p.y) > 80) return;
+    if (Math.round(slabLevel(item, d!)) !== Math.round(level)) return;
+    getPolygonVertices(d!.shape, item.x, item.y, item.rotation).forEach((v) => {
+      const dist = Math.hypot(v.x - p.x, v.y - p.y);
+      if (dist < best) {
+        best = dist;
+        found = { point: { x: round3(v.x), y: round3(v.y) }, rotation: item.rotation };
+      }
+    });
+  });
+  return found ?? { point: { x: Math.round(p.x / 30) * 30, y: Math.round(p.y / 30) * 30 }, rotation: null };
+}
+
+/**
+ * Płyty kształtu z ramki, gotowe do postawienia. Stawiane są tylko te, które pasują (zajęte miejsca są pomijane),
+ * a dachy po kolei od tych, które mają już podparcie (ściana albo sąsiednia płyta), jak w grze.
+ */
+export function computeShape({ opts, items, box, floor }: {
+  opts: ShapeOptions;
+  items: PlacedItem[];
+  box: ShapeBox;
+  floor: number;
+}): { items: PlacedItem[]; total: number } {
+  const roof = opts.layer === 'roof';
+  const squareDef = findDef(`${opts.material}_${roof ? 'roof' : 'floor'}`);
+  const triDef = findDef(`${opts.material}_${roof ? 'tri_roof' : 'tri_floor'}`);
+  if (!squareDef || !triDef) return { items: [], total: 0 };
+
+  const local = shapeLocalTiles(box.fit);
+  const shaped = opts.ring > 0 ? ringTiles(local, opts.ring) : local;
+  if (shaped.length > SHAPE_MAX_TILES) return { items: [], total: shaped.length };
+  // z układu kształtu na plan: środek ramki, obrót osi
+  const u = dir(box.rotation), v = dir(box.rotation + 90);
+  const center = add(add(box.a, u, box.fit.w / 2), v, box.fit.h / 2);
+  const placed = shaped.map((t, i): { def: BuildItem; item: PlacedItem } => {
+    const def = t.shape === 'square' ? squareDef : triDef;
+    const p = add(add(center, u, t.x), v, t.y);
+    const rotation = normalizeAngle(t.rotation + box.rotation) % (t.shape === 'square' ? 90 : 120);
+    return { def, item: { id: `shape-${i}`, itemId: def.id, floor, x: round3(p.x), y: round3(p.y), rotation: round3(rotation) } };
+  });
+  // w 2D podłogi stoją tylko na parterze (wyżej są dachy poziomu niżej), jak przy zwykłym stawianiu
+  if (!roof && floor > 0) return { items: [], total: placed.length };
+
+  // sprawdzanie kolizji tylko z sąsiadami: siatka kubełków większych niż zasięg sprawdzania (80 j.)
+  const CELL = 90;
+  const buckets = new Map<string, PlacedItem[]>();
+  const put = (it: PlacedItem) => {
+    const k = `${Math.floor(it.x / CELL)},${Math.floor(it.y / CELL)}`;
+    const b = buckets.get(k);
+    if (b) b.push(it);
+    else buckets.set(k, [it]);
+  };
+  const near = (it: PlacedItem) => {
+    const cx = Math.floor(it.x / CELL), cy = Math.floor(it.y / CELL);
+    const out: PlacedItem[] = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(buckets.get(`${cx + i},${cy + j}`) ?? []));
+    return out;
+  };
+  items.forEach(put);
+  const out: PlacedItem[] = [];
+  let pending = placed;
+  // dachy potrzebują sąsiada, więc kolejne przebiegi dokładają te, które zyskały podparcie
+  for (let progress = true; progress && pending.length; ) {
+    progress = false;
+    pending = pending.filter(({ def, item }) => {
+      if (!isPlacementValid(def, item, near(item))) return true;
+      put(item);
+      out.push(item);
+      progress = true;
+      return false;
+    });
+  }
+  return { items: out, total: placed.length };
 }
 
 /**
@@ -828,156 +1114,6 @@ export function wallMissingPillars(def: BuildItem, preview: PlacedItem, items: P
 export const isPlacementValid = (def: BuildItem, preview: PlacedItem, items: PlacedItem[]) =>
   isValid(def, preview, items) && !wallMissingPillars(def, preview, items) && roofSupported(def, preview, items);
 
-// --- Celowanie w 3D jak w grze (HousingConnections.FindEmptyWallSlot / FindEmptyPillarSlot) ---
-
-const SLOT_RANGE = 8; // m, MAX_FIND_EMPTY_SLOT_DISTANCE
-const SLOT_COSINE = 0.9; // MIN_FIND_EMPTY_SLOT_COSINE (~25° od celownika)
-const SLOT_TOP = 0.25; // wierzch płyty nad poziomem (m)
-const HALF_WALL_HEIGHT = 2.125;
-
-/** Promień celownika w metrach: x/z jak plan (j. / 10), y to wysokość nad poziomem 0. */
-export interface AimRay {
-  origin: { x: number; y: number; z: number };
-  dir: { x: number; y: number; z: number };
-}
-
-/**
- * Wolny slot ściany albo filara najbliżej promienia celownika, bez względu na to, w co promień trafia.
- * Sloty to krawędzie (ściany) i wierzchołki (filary) płyt oraz góra i dół istniejących ścian;
- * ściana może stać na krawędzi albo wisieć pod nią (np. pod dachem skybase).
- */
-export function findSlotByRay(def: BuildItem, items: PlacedItem[], ray: AimRay, turn: number): PlacedItem | null {
-  if (def.shape !== 'wall' && def.shape !== 'pillar') return null;
-  const isWall = def.shape === 'wall';
-  const m = 1 / UNITS_PER_METER;
-  // ground: krawędź podłogi stojącej na terenie, pod nią nic nie wisi (jak dawny poziom 0)
-  const spots = new Map<string, { x: number; y: number; level: number; rotation: number; ground: boolean }>();
-  const add = (x: number, y: number, level: number, rotation: number, ground = false) => {
-    const key = `${Math.round(x)},${Math.round(y)},${level.toFixed(2)}`;
-    if (!spots.has(key)) spots.set(key, { x, y, level, rotation, ground });
-  };
-  const reach = SLOT_RANGE + SIDE * m;
-
-  items.forEach((item) => {
-    const d = findDef(item.itemId);
-    if (!d || Math.hypot(item.x * m - ray.origin.x, item.y * m - ray.origin.z) > reach) return;
-    if (isSlab(d)) {
-      const level = slabLevel(item, d);
-      const shape = d.shape as SlabShape;
-      const ground = isFloorPart(d);
-      if (isWall) getEdges(shape, item.x, item.y, item.rotation).forEach((e) => add(e.x, e.y, level, normalizeAngle(e.angle + 90), ground));
-      else getPolygonVertices(shape, item.x, item.y, item.rotation).forEach((v) => add(v.x, v.y, level, 0, ground));
-    } else if (d.shape === 'wall') {
-      // Ściana tworzy krawędź u dołu i u góry (na niej można postawić kolejną).
-      const f = item.floor || 0;
-      if (isWall) {
-        add(item.x, item.y, f, item.rotation);
-        add(item.x, item.y, f + 1, item.rotation);
-      } else {
-        wallEnds(item).forEach((p) => {
-          add(p.x, p.y, f, 0);
-          add(p.x, p.y, f + 1, 0);
-        });
-      }
-    }
-  });
-
-  const occupied = (x: number, y: number, floor: number) =>
-    items.some((o) => sameLevel(o.floor || 0, floor) && findDef(o.itemId)?.shape === def.shape && Math.hypot(o.x - x, o.y - y) < 2);
-
-  let best: PlacedItem | null = null;
-  let bestScore = SLOT_RANGE * SLOT_RANGE;
-  spots.forEach((s) => {
-    // Ściana/filar stojący na krawędzi albo wiszący pod nią.
-    for (const floor of s.ground ? [s.level] : [s.level, s.level - 1]) {
-      if (occupied(s.x, s.y, floor)) continue;
-      const dx = s.x * m - ray.origin.x;
-      const dy = floor * LEVEL_HEIGHT + SLOT_TOP + HALF_WALL_HEIGHT - ray.origin.y;
-      const dz = s.y * m - ray.origin.z;
-      const d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 > SLOT_RANGE * SLOT_RANGE) continue;
-      const cos = (dx * ray.dir.x + dy * ray.dir.y + dz * ray.dir.z) / Math.sqrt(d2);
-      if (cos < SLOT_COSINE) continue;
-      const score = (1 - cos) * d2;
-      if (score < bestScore) {
-        bestScore = score;
-        best = {
-          id: 'preview',
-          itemId: def.id,
-          x: round3(s.x),
-          y: round3(s.y),
-          floor,
-          rotation: isWall ? normalizeAngle(s.rotation + (turn % 2) * 180) : 0,
-        };
-      }
-    }
-  });
-  return best;
-}
-
-/**
- * Wolne miejsce na podłogę/dach przy krawędzi najbliżej celownika (FindEmptyFloorSlot z gry).
- * Krawędzie: płyty tego samego poziomu, dla dachów także góra ścian. Punkt testowy leży 1,5 m od krawędzi
- * po wolnej stronie, na wysokości wierzchu płyty; zajęte strony (kolizja) odpadają.
- */
-export function findSlabSlotByRay(def: BuildItem, items: PlacedItem[], ray: AimRay, turn: number): PlacementResult | null {
-  if (!isSlab(def)) return null;
-  const roofLike = isRoofLayer(def);
-  const m = 1 / UNITS_PER_METER;
-  const reach = SLOT_RANGE + SIDE * m;
-  const edges = new Map<string, { x: number; y: number; level: number; angle: number }>();
-  const add = (x: number, y: number, level: number, angle: number) => {
-    const key = `${Math.round(x)},${Math.round(y)},${level.toFixed(2)}`;
-    if (!edges.has(key)) edges.set(key, { x, y, level, angle });
-  };
-  // Krawędzie jak HousingEdge: tworzą je płyty (na swojej wysokości) i ściany (dół i góra).
-  // Dachy tylko tam, gdzie CanAttachRoof: góra murka się nie liczy.
-  items.forEach((item) => {
-    const d = findDef(item.itemId);
-    if (!d || Math.hypot(item.x * m - ray.origin.x, item.y * m - ray.origin.z) > reach) return;
-    if (isSlab(d)) {
-      const level = slabLevel(item, d);
-      getEdges(d.shape as SlabShape, item.x, item.y, item.rotation).forEach((e) => add(e.x, e.y, level, e.angle));
-    } else if (d.shape === 'wall') {
-      const f = item.floor || 0;
-      add(item.x, item.y, f, normalizeAngle(item.rotation - 90));
-      if (!roofLike || d.part !== 'rampart') add(item.x, item.y, f + 1, normalizeAngle(item.rotation - 90));
-    }
-  });
-
-  let best: PlacementResult | null = null;
-  let bestScore = SLOT_RANGE * SLOT_RANGE;
-  const offset = 1.5 * UNITS_PER_METER; // HALF_EDGE_LENGTH * 0.5
-  edges.forEach((e) => {
-    const floor = roofLike ? e.level - 1 : e.level;
-    const rad = (e.angle * Math.PI) / 180;
-    for (const side of [1, -1]) {
-      const tx = e.x + Math.cos(rad) * offset * side;
-      const ty = e.y + Math.sin(rad) * offset * side;
-      const dx = tx * m - ray.origin.x;
-      const dy = e.level * LEVEL_HEIGHT + SLOT_TOP - ray.origin.y;
-      const dz = ty * m - ray.origin.z;
-      const d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 > SLOT_RANGE * SLOT_RANGE) continue;
-      const cos = (dx * ray.dir.x + dy * ray.dir.y + dz * ray.dir.z) / Math.sqrt(d2);
-      if (cos < SLOT_COSINE) continue;
-      const score = (1 - cos) * d2;
-      if (score >= bestScore) continue;
-      // płyta po tej stronie krawędzi (FindEmptyFloorSlot: zajęte strony odpadają)
-      const preview: PlacedItem = {
-        id: 'preview',
-        itemId: def.id,
-        floor,
-        ...slabBesideEdge(def.shape as SlabShape, { x: e.x, y: e.y, angle: side === 1 ? e.angle : normalizeAngle(e.angle + 180) }, turn),
-      };
-      if (!isPlacementValid(def, preview, items)) continue;
-      best = { preview, valid: true, snapPoint: { x: e.x, y: e.y } };
-      bestScore = score;
-    }
-  });
-  return best;
-}
-
 // --- Grupy: wklejanie i przesuwanie wielu elementów naraz ---
 
 /** Obroty różniące się o wielokrotność tej wartości dają ten sam element. */
@@ -1060,14 +1196,12 @@ export interface PasteResult {
  * zachowuje odstępy pięter, obraca się o 90° na każde R i dosuwa krawędzią do istniejących płyt.
  * Elementy pokrywające się 1:1 z istniejącymi (wspólna ściana, filar) są pomijane.
  */
-export function computePaste({ clip, items, cursor, floor, turn, free = false }: {
+export function computePaste({ clip, items, cursor, floor, turn }: {
   clip: PlacedItem[];
   items: PlacedItem[];
   cursor: Point;
   floor: number;
   turn: number;
-  /** 3D: grupa na dowolnej wysokości, poziomy dokładne. */
-  free?: boolean;
 }): PasteResult {
   const minFloor = Math.min(...clip.map((i) => i.floor || 0));
   // Punkt zaczepienia: płyta z najniższego piętra, inaczej pierwszy element.
@@ -1092,7 +1226,7 @@ export function computePaste({ clip, items, cursor, floor, turn, free = false }:
       const d = findDef(o.itemId);
       return !!d && isDuplicate(p, def, o, d);
     })) return;
-    const groundOnly = !free && isFloorPart(def) && (p.floor || 0) > 0;
+    const groundOnly = isFloorPart(def) && (p.floor || 0) > 0;
     if (groundOnly || !isValid(def, p, items) || wallMissingPillars(def, p, support) || !roofSupported(def, p, support)) invalid.add(i.id);
     out.push(p);
   });
@@ -1150,7 +1284,7 @@ export function resnapDoors(items: PlacedItem[]): PlacedItem[] {
 
 /**
  * Usuwa elementy razem z drzwiami, bramami i okiennicami osadzonymi w usuwanych ścianach.
- * Drzwi stawia się tylko w otworze (findDoorSlot), więc bez ściany zostałyby w powietrzu: w planie to błąd.
+ * Drzwi stoją tylko w otworze ściany, więc bez niej zostałyby w powietrzu: w planie to błąd.
  */
 export function removeItems(items: PlacedItem[], ids: Set<string>): PlacedItem[] {
   const frames = items.filter((i) => ids.has(i.id) && Object.values(DOOR_FRAMES).includes(findDef(i.itemId)?.part as PartId));

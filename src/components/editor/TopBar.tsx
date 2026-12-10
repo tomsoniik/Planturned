@@ -2,15 +2,13 @@
 
 /*
   Górny pasek edytora: logo z menu aplikacji, menu Plik / Edycja / Widok / Pomoc, nazwa projektu ze stanem zapisu,
-  na środku przełącznik Planner / Sandbox, po prawej cofnij, ponów, zapisz i eksport.
+  po prawej cofnij, ponów, eksport i Pomoc (samouczek). Zapis jest automatyczny, Ctrl S w menu Plik.
 */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
-import { ArrowClockwise, ArrowCounterClockwise, CaretDown, Check, DownloadSimple, FloppyDisk, X } from '@phosphor-icons/react';
+import { ArrowClockwise, ArrowCounterClockwise, CaretDown, Check, DownloadSimple, Question, X } from '@phosphor-icons/react';
 import { useT } from '../I18nProvider';
 import s from './EditorShell.module.css';
-
-export type Mode = 'planner' | 'sandbox';
 
 export type MenuEntry =
   | 'rule'
@@ -106,20 +104,6 @@ export function MenuList({ entries, onDone, align, up }: { entries: MenuEntry[];
   );
 }
 
-/** Przełącznik trybu: Planner (plan 2D) i Sandbox (świat 3D). */
-export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
-  const t = useT();
-  return (
-    <div className={s.mode} role="tablist" aria-label={t.editor.view}>
-      {(['planner', 'sandbox'] as Mode[]).map((m) => (
-        <button key={m} role="tab" aria-selected={mode === m} data-on={mode === m || undefined} onClick={() => mode !== m && onChange(m)}>
-          {t.editor.modes[m]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export interface TopMenus {
   file: MenuEntry[];
   edit: MenuEntry[];
@@ -133,28 +117,24 @@ export default function TopBar({
   name,
   saved,
   onRename,
-  mode,
-  onMode,
   canUndo,
   canRedo,
   onUndo,
   onRedo,
-  onSave,
   onExport,
+  onHelp,
 }: {
   appMenu: MenuEntry[];
   menus: TopMenus;
   name: string;
   saved: boolean;
   onRename: (name: string) => void;
-  mode: Mode;
-  onMode: (m: Mode) => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  onSave: () => void;
   onExport: () => void;
+  onHelp: () => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState<'app' | keyof TopMenus | null>(null);
@@ -204,7 +184,7 @@ export default function TopBar({
             />
           )}
         </div>
-        <nav className={s.menubar} aria-label={t.shell.appMenu}>
+        <nav className={s.menubar} aria-label={t.shell.appMenu} data-guide="menu">
           {(Object.keys(menus) as (keyof TopMenus)[]).map((id) => (
             <div key={id} className={s.menuWrap}>
               <button
@@ -250,8 +230,6 @@ export default function TopBar({
         </div>
       </div>
 
-      <ModeSwitch mode={mode} onChange={onMode} />
-
       <div className={s.topRight}>
         <button className={s.iconBtn} onClick={onUndo} disabled={!canUndo} title={t.editor.undo} aria-label={t.editor.undo}>
           <ArrowCounterClockwise size={17} weight="bold" />
@@ -260,13 +238,13 @@ export default function TopBar({
           <ArrowClockwise size={17} weight="bold" />
         </button>
         <span className={s.topRule} aria-hidden />
-        <button className={s.ghostBtn} onClick={onSave} title={`${t.shell.save} (Ctrl S)`}>
-          <FloppyDisk size={16} weight="bold" />
-          <span>{t.shell.save}</span>
-        </button>
-        <button className={s.primaryBtn} onClick={onExport} title={t.editor.export}>
+        <button className={s.ghostBtn} onClick={onExport} title={t.editor.export}>
           <DownloadSimple size={16} weight="bold" />
           <span>{t.shell.exportShort}</span>
+        </button>
+        <button className={s.helpBtn} onClick={onHelp} title={t.shell.guide} data-guide="help">
+          <Question size={16} weight="bold" />
+          <span>{t.shell.help}</span>
         </button>
       </div>
     </header>

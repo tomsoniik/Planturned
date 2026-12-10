@@ -229,10 +229,6 @@ export function MediaEditor({ initial }: { initial: Media }) {
           <Field label="Własny poster (adres obrazka, opcjonalnie)" wide>
             <input className="input" type="url" placeholder="https://..." value={media.poster} onChange={(e) => set({ poster: e.target.value })} />
           </Field>
-          <label className={styles.check}>
-            <input type="checkbox" checked={media.preview3d} onChange={(e) => set({ preview3d: e.target.checked })} />
-            Obracana baza 3D na stronie głównej
-          </label>
         </div>
       </div>
     </Section>

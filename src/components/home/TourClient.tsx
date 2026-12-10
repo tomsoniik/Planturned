@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { useReducedMotion } from 'framer-motion';
 import styles from './Tour.module.css';
@@ -14,6 +14,8 @@ export interface TourSlide {
 
 /** Ile trwa jeden slajd przy automatycznym przełączaniu (ms). Ta sama wartość steruje paskiem postępu w CSS. */
 const SLIDE_MS = 7000;
+
+const noopSubscribe = () => () => {};
 
 /**
  * Okno z funkcjami: lista zakładek + duży podgląd z opisem.
@@ -35,6 +37,8 @@ export default function TourClient({ title, sub, label, prev, next, slides }: {
   const [auto, setAuto] = useState(true);
   const [visible, setVisible] = useState(false);
   const [hold, setHold] = useState(false);
+  // useReducedMotion daje null na serwerze, a w przeglądarce od razu wartość: pasek postępu dopiero po montażu, bez błędu hydracji
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const root = useRef<HTMLElement>(null);
   const tabList = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -42,7 +46,7 @@ export default function TourClient({ title, sub, label, prev, next, slides }: {
 
   const count = slides.length;
   // reduce jest null przed odczytem ustawienia: automat dopiero, gdy wiadomo, że animacje są dozwolone
-  const motionOk = reduce === false;
+  const motionOk = mounted && reduce === false;
   const playing = auto && motionOk && visible && !hold;
 
   // Automat działa tylko, gdy sekcja jest na ekranie

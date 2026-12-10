@@ -308,12 +308,11 @@ interface Scene {
   ops: Op[];
 }
 
-/** Zasięg łóżka (koło claimu) tylko dla zaznaczonych łóżek: zawsze widoczny zasłaniał cały plan. */
-function buildClaims(items: PlacedItem[], selectedIds: ReadonlySet<string>, colors: Colors): Op[] {
+/** Zasięg łóżka (koło claimu) przy każdym łóżku: tu nikt spoza grupy nic nie postawi. */
+function buildClaims(items: PlacedItem[], colors: Colors): Op[] {
   const path = new Path2D();
   let any = false;
   for (const item of items) {
-    if (!selectedIds.has(item.id)) continue;
     const def = findDef(item.itemId);
     if (!def || !isClaim(def)) continue;
     path.moveTo(item.x + BED_CLAIM_RADIUS, item.y);
@@ -432,9 +431,9 @@ export default function PlanCanvas({ items, selectedIds, hover, drag, pan, scale
   );
 
   const claims = useMemo(
-    () => (colors && selectedIds.size ? buildClaims(items, selectedIds, colors) : []),
+    () => (colors ? buildClaims(items, colors) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, selectedIds, colors, propsReady],
+    [items, colors, propsReady],
   );
 
   // Zaznaczenie: jeden obrys na wszystkie zaznaczone elementy

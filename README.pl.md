@@ -14,12 +14,12 @@
 
 ## Co potrafi
 
-- **Plan z góry, który działa jak gra.** Podłogi, ściany, filary, dachy, schody, rampy, klapy i łóżka. Ściany i filary same przyklejają się do krawędzi i narożników, a czerwony podgląd mówi, czemu klocek nie pasuje (ściana potrzebuje filarów na obu końcach, dach krawędzi, do której się przyczepi).
+- **Plan z góry, który działa jak gra.** Tylko to, co widać z góry: podłogi, dachy z otworami i klapami oraz łóżka. Płyty same przyklejają się do krawędzi, a czerwony podgląd mówi, czemu klocek nie pasuje (dach potrzebuje podłogi pod spodem albo płyty obok).
 - **Białe klocki, twoje kolory.** Każdy klocek jest biały, a kształt mówi, czym jest. Narzędzie **Maluj** (`B`) koloruje klocek; trzymaj `Ctrl` i lewy przycisk, żeby malować wszystko, nad czym przejedziesz.
 - **Dużo naraz.** `Ctrl` + przeciągnięcie wypełnia obszar trzymanym klockiem. Narzędzie **Kształt** (`S`) rysuje koło, prostokąt albo sześciokąt z płyt, pełny albo jako pierścień.
 - **Zaznaczanie i kopiowanie.** Klik, `Ctrl` + klik albo ramka zaznacza, dwuklik bierze całą bazę. Przeciągnięcie przesuwa, `Ctrl C` / `Ctrl V` / `Ctrl D` kopiuje.
 - **Zawsze podpowiedź.** Linijka nad narzędziami mówi, co teraz zrobi klik. **Pomoc** w prawym górnym rogu prowadzi przez edytor krok po kroku.
-- **Zasięg łóżka.** Zaznacz łóżko, a okrąg pokaże, gdzie nikt spoza grupy nic nie postawi.
+- **Zasięg łóżka.** Okrąg wokół każdego łóżka pokazuje, gdzie nikt spoza grupy nic nie postawi.
 - **Bez konta.** Projekty zostają w przeglądarce. Bazę eksportujesz do pliku `.baseplan.json` i wysyłasz ekipie.
 - **Polski i angielski.** Przełącznik PL / EN w menu; bez wyboru język idzie za przeglądarką.
 

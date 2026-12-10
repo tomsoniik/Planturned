@@ -28,7 +28,7 @@ const pl = {
   lang: 'pl' as Lang,
   meta: {
     title: 'Untmatica - planer baz do Unturned',
-    description: 'Zaprojektuj bazę do Unturned na planie z góry: podłogi, ściany, dachy, claim łóżka i kolory. Działa w przeglądarce, bez konta.',
+    description: 'Zaprojektuj bazę do Unturned na planie z góry: podłogi, dachy, claim łóżka i kolory. Działa w przeglądarce, bez konta.',
   },
   common: {
     newProject: 'Nowy projekt',
@@ -50,8 +50,8 @@ const pl = {
       steps: [
         {
           title: 'Narysuj w 2D',
-          text: 'Podłogi, ściany, filary i dachy same łapią krawędzie. Kształty z płyt, kopiowanie i malowanie na kolory.',
-          alt: 'Planer 2D: biała baza z pomalowanymi ścianami na ciemnym planie, po lewej paleta klocków',
+          text: 'Podłogi i dachy same łapią krawędzie. Kształty z płyt, kopiowanie i malowanie na kolory.',
+          alt: 'Planer 2D: biała baza z pomalowanymi płytami na ciemnym planie, po lewej paleta klocków',
         },
         {
           title: 'Wyślij ekipie',
@@ -66,7 +66,7 @@ const pl = {
       next: 'Następna funkcja',
     },
     rules: {
-      title: 'Wiesz, co przejdzie w grze, zanim postawisz pierwszą ścianę',
+      title: 'Wiesz, co przejdzie w grze, zanim postawisz pierwszy klocek',
       bed: {
         title: 'Zasięg łóżka',
         text: 'Okrąg pokazuje, gdzie nikt spoza grupy nic nie postawi.',
@@ -139,7 +139,7 @@ const pl = {
     home: 'Strona główna',
     close: 'Zamknij',
     pieces: 'Klocki',
-    groups: { floors: 'Podłogi', walls: 'Ściany', pillars: 'Filary', roofs: 'Dachy', other: 'Inne' },
+    groups: { floors: 'Podłogi', roofs: 'Dachy', bed: 'Łóżko' },
     bed: 'Łóżko (claim)',
     tools: { select: 'Zaznacz', shape: 'Kształt', paint: 'Maluj', demolish: 'Wyburz' },
     zoomIn: 'Przybliż',
@@ -169,7 +169,7 @@ const pl = {
       demolish: 'Klik usuwa klocek',
       hatch: 'Klapę stawia się w dachu z otworem',
       wall: 'Ściana potrzebuje filarów na obu końcach (murek: słupków)',
-      roof: 'Dach przyczepia się do krawędzi podłogi, dachu albo ściany',
+      roof: 'Dach stoi nad podłogą albo przy krawędzi innej płyty',
     },
     shape: {
       kinds: { ellipse: 'Elipsa', rect: 'Prostokąt', hex: 'Sześciokąt' } as Record<'ellipse' | 'rect' | 'hex', string>,
@@ -211,9 +211,9 @@ const pl = {
     step: (i: number, n: number) => `${i} z ${n}`,
     planner: [
       { title: 'Plan bazy z góry', body: 'Kilka kroków: gdzie co jest i jak postawić pierwszą bazę. Ten samouczek otworzysz znowu przyciskiem Pomoc w prawym górnym rogu.' },
-      { at: 'pieces', title: 'Weź klocek', body: 'Tu są wszystkie klocki: podłogi, ściany, filary, dachy, schody, klapa i łóżko. Kliknij jeden, żeby wziąć go do ręki.' },
+      { at: 'pieces', title: 'Weź klocek', body: 'Tu są klocki widoczne z góry: podłogi, dachy z otworami i klapą oraz łóżko. Kliknij jeden, żeby wziąć go do ręki.' },
       { at: 'canvas', title: 'Postaw go', body: 'Z klockiem w ręku kliknij na planie. R obraca. Zielony podgląd pasuje, czerwony nie (podpowiedź na dole mówi dlaczego). Esc odkłada klocek.' },
-      { at: 'canvas', title: 'Więcej naraz', body: 'Trzymaj Ctrl i przeciągnij, żeby wypełnić obszar podłogami, filarami albo ścianami. Ściany potrzebują filarów na obu końcach.' },
+      { at: 'canvas', title: 'Więcej naraz', body: 'Trzymaj Ctrl i przeciągnij, żeby wypełnić obszar podłogami albo dachami. Okrąg wokół łóżka to jego zasięg.' },
       { at: 'tools', title: 'Narzędzia', body: 'Zaznacz (V), Kształt (S): koło, prostokąt albo sześciokąt z płyt, który łapie się bazy. Maluj (B) i Wyburz (X).' },
       { at: 'tools', title: 'Malowanie', body: 'Klocki są białe. Wybierz Maluj i kolor: klik maluje jeden klocek, a z Ctrl i wciśniętym lewym przyciskiem malujesz wszystko, nad czym przejedziesz.' },
       { at: 'canvas', title: 'Zaznacz i kopiuj', body: 'Klik bierze klocek, Ctrl + klik dokłada, ramka łapie kilka, dwuklik całą bazę. Przeciągnij, żeby przesunąć. Ctrl C i Ctrl V kopiują, Delete usuwa.' },
@@ -248,7 +248,7 @@ const en: Dict = {
   lang: 'en',
   meta: {
     title: 'Untmatica - Unturned base planner',
-    description: 'Design your Unturned base on a top-down plan: floors, walls, roofs, bed claim and colors. Runs in the browser, no account needed.',
+    description: 'Design your Unturned base on a top-down plan: floors, roofs, bed claim and colors. Runs in the browser, no account needed.',
   },
   common: {
     newProject: 'New project',
@@ -270,8 +270,8 @@ const en: Dict = {
       steps: [
         {
           title: 'Draw it in 2D',
-          text: 'Floors, walls, pillars and roofs snap to edges. Shapes made of slabs, copying and painting in colors.',
-          alt: '2D planner: a white base with painted walls on a dark plan, the piece palette on the left',
+          text: 'Floors and roofs snap to edges. Shapes made of slabs, copying and painting in colors.',
+          alt: '2D planner: a white base with painted slabs on a dark plan, the piece palette on the left',
         },
         {
           title: 'Send it to your crew',
@@ -286,7 +286,7 @@ const en: Dict = {
       next: 'Next feature',
     },
     rules: {
-      title: "Know what works in the game before you place the first wall",
+      title: "Know what works in the game before you place the first piece",
       bed: {
         title: 'Bed claim radius',
         text: 'A circle shows where nobody outside your group can build.',
@@ -355,7 +355,7 @@ const en: Dict = {
     home: 'Home',
     close: 'Close',
     pieces: 'Pieces',
-    groups: { floors: 'Floors', walls: 'Walls', pillars: 'Pillars', roofs: 'Roofs', other: 'Other' },
+    groups: { floors: 'Floors', roofs: 'Roofs', bed: 'Bed' },
     bed: 'Bed (claim)',
     tools: { select: 'Select', shape: 'Shape', paint: 'Paint', demolish: 'Demolish' },
     zoomIn: 'Zoom in',
@@ -385,7 +385,7 @@ const en: Dict = {
       demolish: 'Click removes a piece',
       hatch: 'Hatches go into a roof with a hole',
       wall: 'A wall needs pillars at both ends (rampart: posts)',
-      roof: 'A roof attaches to the edge of a floor, a roof or a wall',
+      roof: 'A roof sits over a floor or next to the edge of another slab',
     },
     shape: {
       kinds: { ellipse: 'Ellipse', rect: 'Rectangle', hex: 'Hexagon' },
@@ -427,9 +427,9 @@ const en: Dict = {
     step: (i: number, n: number) => `${i} of ${n}`,
     planner: [
       { title: 'Your base from above', body: 'A few steps: where everything is and how to build your first base. Reopen this guide with the Help button in the top right corner.' },
-      { at: 'pieces', title: 'Grab a piece', body: 'All pieces are here: floors, walls, pillars, roofs, stairs, the hatch and the bed. Click one to hold it.' },
+      { at: 'pieces', title: 'Grab a piece', body: 'Here are the pieces you see from above: floors, roofs with holes and the hatch, and the bed. Click one to hold it.' },
       { at: 'canvas', title: 'Place it', body: 'Holding a piece, click on the plan. R rotates. A green preview fits, a red one does not (the hint at the bottom says why). Esc puts the piece away.' },
-      { at: 'canvas', title: 'Many at once', body: 'Hold Ctrl and drag to fill an area with floors, pillars or walls. Walls need pillars on both ends.' },
+      { at: 'canvas', title: 'Many at once', body: 'Hold Ctrl and drag to fill an area with floors or roofs. The circle around a bed is its range.' },
       { at: 'tools', title: 'Tools', body: 'Select (V), Shape (S): a circle, rectangle or hexagon of slabs that snaps to your base. Paint (B) and Demolish (X).' },
       { at: 'tools', title: 'Painting', body: 'Pieces are white. Pick Paint and a color: a click paints one piece, and with Ctrl and the left button held you paint everything you move over.' },
       { at: 'canvas', title: 'Select and copy', body: 'Click picks a piece, Ctrl + click adds, a box grabs several, double click takes the whole base. Drag to move. Ctrl C and Ctrl V copy, Delete removes.' },

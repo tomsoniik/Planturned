@@ -16,6 +16,25 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.25.1',
+    date: '2026-12-10',
+    title: { pl: 'Tylko to, co widać z góry', en: 'Only what you see from above' },
+    changes: [
+      {
+        pl: 'Paleta ma podłogi, dachy z otworami i klapą oraz łóżko we własnej grupie. Ściany, filary, schody i rampy zniknęły, bo z góry i tak ich nie widać. W starszych projektach dalej się rysują.',
+        en: 'The palette has floors, roofs with holes and the hatch, and the bed in its own group. Walls, pillars, stairs and ramps are gone, since you cannot see them from above anyway. Older projects still draw them.',
+      },
+      {
+        pl: 'Dach stawiasz nad podłogą: nie potrzebuje już ściany obok.',
+        en: 'A roof goes over a floor: it no longer needs a wall next to it.',
+      },
+      {
+        pl: 'Zasięg łóżka znowu widać zawsze, przy każdym łóżku.',
+        en: 'The bed range shows again at all times, around every bed.',
+      },
+    ],
+  },
+  {
     version: '0.25.0',
     date: '2026-12-10',
     title: { pl: 'Nowy edytor planu', en: 'A new plan editor' },
@@ -37,8 +56,8 @@ export const CHANGELOG: Release[] = [
         en: 'Floors, the hotbar, materials, the builds list and raids are gone. The plan is one layer and you see everything at once.',
       },
       {
-        pl: 'Zasięg łóżka widać po zaznaczeniu łóżka albo przy stawianiu nowego. Starsze projekty wczytują się normalnie.',
-        en: 'The bed range shows when a bed is selected or while you place one. Older projects still load fine.',
+        pl: 'Starsze projekty wczytują się normalnie.',
+        en: 'Older projects still load fine.',
       },
     ],
   },

@@ -14,12 +14,12 @@
 
 ## Features
 
-- **A top-down plan that works like the game.** Floors, walls, pillars, roofs, stairs, ramps, hatches and beds. Walls and pillars snap to edges and corners, and a red preview tells you why a piece does not fit (a wall needs pillars on both ends, a roof needs an edge to hang on).
+- **A top-down plan that works like the game.** Only what you see from above: floors, roofs with holes and hatches, and beds. Slabs snap to edges, and a red preview tells you why a piece does not fit (a roof needs a floor under it or a slab next to it).
 - **White pieces, your colours.** Every piece is white and its shape tells you what it is. The **Paint** tool (`B`) colours a piece; hold `Ctrl` and the left button to paint everything you sweep over.
 - **Many at once.** `Ctrl` + drag fills an area with the held piece. The **Shape** tool (`S`) draws a circle, rectangle or hexagon of slabs, full or as a ring.
 - **Select and copy.** Click, `Ctrl` + click or a box selects, double click takes the whole base. Drag to move, `Ctrl C` / `Ctrl V` / `Ctrl D` to copy.
 - **Always a hint.** The line above the tools says what a click will do now. **Help** in the top right corner walks you through the editor step by step.
-- **Bed claim radius.** Select a bed to see the circle where nobody outside your group can build.
+- **Bed claim radius.** A circle around every bed shows where nobody outside your group can build.
 - **No account.** Projects stay in your browser. Export a base to a `.baseplan.json` file and send it to your crew.
 - **English and Polish.** PL / EN switch in the menu; without a choice the language follows your browser.
 

@@ -897,7 +897,10 @@ export function roofSupported(def: BuildItem, preview: PlacedItem, items: Placed
     const d = findDef(item.itemId);
     if (!d || Math.hypot(item.x - preview.x, item.y - preview.y) > 80) return false;
     if (isSlab(d)) {
-      if (!sameLevel(slabLevel(item, d), level)) return false;
+      const l = slabLevel(item, d);
+      // dach nad podłogą (poziom niżej, to samo miejsce): w planie bez ścian i filarów to jest oparcie
+      if (sameLevel(l, level - 1) && near(item, preview)) return true;
+      if (!sameLevel(l, level) && !sameLevel(l, level - 1)) return false;
       const other = getEdges(d.shape as SlabShape, item.x, item.y, item.rotation);
       return edges.some((e) => other.some((o) => near(e, o)));
     }

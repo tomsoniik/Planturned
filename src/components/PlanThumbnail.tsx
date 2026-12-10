@@ -57,7 +57,7 @@ export default function PlanThumbnail({ items, showClaim = false, className, pad
 
         switch (def.shape) {
           case 'bed':
-            return <rect key={item.id} x={item.x - 10} y={item.y - 20} width={20} height={40} rx={4} fill={fill} transform={rot} />;
+            return <rect key={item.id} x={item.x - 10} y={item.y - 20} width={20} height={40} fill={fill} stroke="#1b1e23" strokeWidth={4} transform={rot} />;
           case 'pillar': {
             const r = def.part === 'post' ? 3.5 : 5;
             return <rect key={item.id} x={item.x - r} y={item.y - r} width={r * 2} height={r * 2} fill={fill} stroke="var(--bg)" strokeWidth={1.5} />;

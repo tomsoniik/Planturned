@@ -46,6 +46,8 @@ interface Op {
   alpha: number;
 }
 const ROOF_ALPHA = 0.86;
+/** Ramka, poduszka i brzeg kołdry łóżka. */
+const BED_FRAME = '#1b1e23';
 const DARK = (a: number) => `rgba(0,0,0,${a})`;
 const LIGHT = (a: number) => `rgba(255,255,255,${a})`;
 
@@ -109,8 +111,9 @@ const buildShapes = () => ({
     return p;
   })(),
   bed: centered(10, 20),
-  bedInset: centered(9.5, 19.5),
-  pillow: rectPath(-7.5, -17.5, 15, 7),
+  bedFrame: centered(12, 22),
+  pillow: rectPath(-7, -17, 14, 7),
+  blanket: rectPath(-10, -7, 20, 2),
 });
 let shapesCache: ReturnType<typeof buildShapes> | null = null;
 const shapes = () => (shapesCache ??= buildShapes());
@@ -288,9 +291,11 @@ function addItem(batch: Batch, item: PlacedItem, def: BuildItem, alpha: number, 
       break;
     }
     case 'bed': {
+      // gruba ciemna ramka (też po pomalowaniu): łóżko nie zlewa się z białymi płytami pod spodem
+      batch.add(OUTLINE, 'bed-frame', SHAPES.bedFrame, m, { fill: BED_FRAME, alpha: a });
       batch.add(BODY, `bed:${c}`, SHAPES.bed, m, { fill: c, alpha: a });
-      batch.add(CUT, 'pillow', SHAPES.pillow, m, { fill: DARK(0.22), alpha: a });
-      batch.add(INSET, 'bed-inset', SHAPES.bedInset, m, inset);
+      batch.add(CUT, 'pillow', SHAPES.pillow, m, { fill: BED_FRAME, alpha: a });
+      batch.add(CUT, 'blanket', SHAPES.blanket, m, { fill: BED_FRAME, alpha: a });
       break;
     }
     case 'prop': {

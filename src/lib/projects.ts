@@ -11,6 +11,8 @@ export interface Project {
   site?: Site;
   /** Stare ustawienia sceny z usuniętego widoku 3D; skybase przenosimy na piętra przy wczytaniu. */
   scene?: SceneSettings;
+  /** Wersja z serwera, na której opiera się ta kopia (tylko przy udostępnianiu). */
+  rev?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -86,6 +88,15 @@ export function updateProject(id: string, updates: Partial<Omit<Project, 'id'>>)
   const idx = list.findIndex((p) => p.id === id);
   if (idx === -1) return;
   list[idx] = { ...list[idx], ...updates, updatedAt: new Date().toISOString() };
+  writeAll(list);
+}
+
+/** Wstawia albo podmienia projekt o tym id (kopia z serwera), bez zmiany updatedAt. */
+export function putProject(project: Project) {
+  const list = readAll();
+  const idx = list.findIndex((p) => p.id === project.id);
+  if (idx === -1) list.unshift(project);
+  else list[idx] = project;
   writeAll(list);
 }
 

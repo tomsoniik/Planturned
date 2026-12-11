@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
-import { DownloadSimple, Plus, Trash, UploadSimple } from '@phosphor-icons/react';
+import { DownloadSimple, Key, Plus, ShareNetwork, Trash, UploadSimple } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import SiteNav from '@/components/SiteNav';
 import HeroVideo from '@/components/HeroVideo';
@@ -13,6 +13,9 @@ import { useAppStore } from '@/store/useAppStore';
 import { useI18n } from '@/components/I18nProvider';
 import type { Lang } from '@/lib/i18n';
 import { deleteProject, exportProject, importProjectFile, listProjects, type Project } from '@/lib/projects';
+import { joinedList, ownerAccess, shareApi, syncOwnerProjects, type Joined } from '@/lib/share/client';
+import { JoinDialog, ShareDialog } from '@/components/share/ShareDialogs';
+import SharedProjects from '@/components/share/SharedProjects';
 import styles from './projects.module.css';
 
 function timeAgo(iso: string, lang: Lang) {
@@ -41,11 +44,20 @@ export default function ProjectsClient({ media }: { media: Media }) {
   const { addNotification } = useAppStore();
   const { t, lang } = useI18n();
   const create = useCreateProject();
+  const [joined, setJoined] = useState<Joined[]>([]);
+  const [dialog, setDialog] = useState<'share' | 'join' | null>(null);
+
+  const refresh = () => setProjects(listProjects());
 
   useEffect(() => {
     // localStorage jest dostępny dopiero po montażu (strona jest też renderowana na serwerze)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setProjects(listProjects());
+    setJoined(joinedList());
+    // Udostępnione bazy właściciela: zmiany gości z serwera trafiają do listy
+    syncOwnerProjects()
+      .then((changed) => changed && setProjects(listProjects()))
+      .catch(() => {});
   }, []);
 
   const handleImport = async (file?: File) => {
@@ -65,6 +77,8 @@ export default function ProjectsClient({ media }: { media: Media }) {
     if (!window.confirm(t.projects.confirmDelete(p.name))) return;
     deleteProject(p.id);
     setProjects(listProjects());
+    const access = ownerAccess();
+    if (access) shareApi.deleteProject(access, p.id).catch(() => {});
   };
 
   // Plik można upuścić w dowolnym miejscu strony; licznik, bo dragleave przychodzi też z elementów w środku
@@ -114,11 +128,23 @@ export default function ProjectsClient({ media }: { media: Media }) {
               </h1>
               <p className={styles.note}>{t.projects.note}</p>
             </div>
-            {projects && !empty && (
-              <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}>
-                <UploadSimple size={16} weight="bold" />
-                {t.projects.loadFile}
-              </button>
+            {projects && (
+              <div className={styles.headerActions}>
+                <button className="btn btn-ghost" onClick={() => setDialog('join')}>
+                  <Key size={16} weight="bold" />
+                  {t.share.join}
+                </button>
+                {!empty && (
+                  <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}>
+                    <UploadSimple size={16} weight="bold" />
+                    {t.projects.loadFile}
+                  </button>
+                )}
+                <button className="btn btn-primary" onClick={() => setDialog('share')}>
+                  <ShareNetwork size={16} weight="bold" />
+                  {t.share.open}
+                </button>
+              </div>
             )}
             <input
               ref={fileRef}
@@ -188,7 +214,17 @@ export default function ProjectsClient({ media }: { media: Media }) {
               ))}
             </ul>
           )}
+
+          <SharedProjects
+            codes={joined}
+            onLeave={(code) => setJoined((j) => j.filter((c) => c.code !== code))}
+            onCopied={refresh}
+            timeAgo={(iso) => timeAgo(iso, lang)}
+          />
         </main>
+
+        {dialog === 'share' && <ShareDialog onClose={() => setDialog(null)} onChanged={refresh} />}
+        {dialog === 'join' && <JoinDialog onClose={() => setDialog(null)} onJoined={() => setJoined(joinedList())} />}
 
         {dragging && (
           <div className={styles.dropOverlay} aria-hidden>

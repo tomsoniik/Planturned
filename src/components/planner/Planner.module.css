@@ -233,6 +233,16 @@
   white-space: nowrap;
 }
 
+/* Współpraca na żywo: kolor mówi o stanie połączenia */
+.status[data-sync='live'] {
+  color: var(--accent);
+}
+
+.status[data-sync='offline'],
+.status[data-sync='denied'] {
+  color: var(--warn-text);
+}
+
 /* --- Prawy górny róg --- */
 
 .topRight {

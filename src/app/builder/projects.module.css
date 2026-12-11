@@ -19,6 +19,13 @@
   margin-bottom: 32px;
 }
 
+/* Mam kod, Wczytaj plik, Udostępnij */
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .title {
   display: flex;
   align-items: center;

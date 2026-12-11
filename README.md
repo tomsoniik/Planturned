@@ -21,6 +21,9 @@
 - **Always a hint.** The line above the tools says what a click will do now. **Help** in the top right corner walks you through the editor step by step.
 - **Bed claim radius.** A circle around every bed shows where nobody outside your group can build.
 - **No account.** Projects stay in your browser. Export a base to a `.baseplan.json` file and send it to your crew.
+- **Access codes.** **Share** generates a code that gives access to all your bases, for editing or viewing only. Whoever enters it (**I have a code**) works with you, live. Codes can be revoked one by one or all at once; the server keeps a version history the owner can restore, a security log, and the owner key can be downloaded, loaded on another computer or changed.
+
+  Needs Upstash Redis: best a separate database in `SHARE_REDIS_REST_URL` / `SHARE_REDIS_REST_TOKEN`; without them the CMS database is used. `SHARE_SECRET` (optional, falls back to `AUTH_SECRET`) salts the IP hashes in the log.
 - **English and Polish.** PL / EN switch in the menu; without a choice the language follows your browser.
 
 ## Controls

@@ -21,6 +21,9 @@
 - **Zawsze podpowiedź.** Linijka nad narzędziami mówi, co teraz zrobi klik. **Pomoc** w prawym górnym rogu prowadzi przez edytor krok po kroku.
 - **Zasięg łóżka.** Okrąg wokół każdego łóżka pokazuje, gdzie nikt spoza grupy nic nie postawi.
 - **Bez konta.** Projekty zostają w przeglądarce. Bazę eksportujesz do pliku `.baseplan.json` i wysyłasz ekipie.
+- **Kody dostępu.** **Udostępnij** generuje kod do wszystkich Twoich baz, z edycją albo tylko do podglądu. Kto go wpisze (**Mam kod**), pracuje razem z Tobą, na żywo. Kody cofasz pojedynczo albo wszystkie naraz; serwer trzyma historię wersji do przywrócenia i dziennik bezpieczeństwa, a klucz właściciela pobierzesz, wczytasz na innym komputerze albo zmienisz.
+
+  Wymaga Upstash Redis: najlepiej osobnej bazy w `SHARE_REDIS_REST_URL` / `SHARE_REDIS_REST_TOKEN`; bez nich używana jest baza CMS. `SHARE_SECRET` (opcjonalnie, inaczej `AUTH_SECRET`) soli skróty IP w dzienniku.
 - **Polski i angielski.** Przełącznik PL / EN w menu; bez wyboru język idzie za przeglądarką.
 
 ## Sterowanie

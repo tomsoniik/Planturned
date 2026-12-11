@@ -12,6 +12,7 @@ import {
   ArrowArcLeft,
   ArrowArcRight,
   ArrowLeft,
+  ClockCounterClockwise,
   Circle,
   Compass,
   Copy,
@@ -35,7 +36,10 @@ import {
 import styles from '../builder.module.css';
 import s from '@/components/planner/Planner.module.css';
 import { useAppStore } from '@/store/useAppStore';
-import { exportProject, getProject, updateProject, type Project } from '@/lib/projects';
+import { exportProject, updateProject, type Project } from '@/lib/projects';
+import { useProjectSync } from '@/lib/share/useProjectSync';
+import { mergeItems } from '@/lib/share/shared';
+import HistoryModal from '@/components/share/HistoryModal';
 import { itemLabel } from '@/lib/i18n';
 import { useI18n } from '@/components/I18nProvider';
 import LangSwitch from '@/components/LangSwitch';
@@ -172,22 +176,26 @@ function Swatches({ value, onPick }: { value: string | null; onPick: (c: string)
   );
 }
 
-export default function BuilderPage({ params }: { params: Promise<{ id: string }> }) {
+export default function BuilderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const { id } = use(params);
+  /** ?ws=...: baza z cudzej kolekcji; kod dostępu bierzemy z listy wpisanych kodów (nie z adresu). */
+  const wsParam = use(searchParams).ws;
+  const ws = typeof wsParam === 'string' ? wsParam : null;
   const { addNotification } = useAppStore();
   const { t } = useI18n();
   const p = t.planner;
-
-  const [project, setProject] = useState<Project | null>(null);
-  const [notFound, setNotFound] = useState(false);
-  const [pending, setPending] = useState(false);
 
   // --- Elementy i historia ---
   const [placedItems, setPlacedItems] = useState<PlacedItem[]>([]);
   const [past, setPast] = useState<PlacedItem[][]>([]);
   const [future, setFuture] = useState<PlacedItem[][]>([]);
   const placedItemsRef = useRef<PlacedItem[]>([]);
-  const lastSavedRef = useRef<string>('');
   useEffect(() => {
     placedItemsRef.current = placedItems;
   }, [placedItems]);
@@ -254,28 +262,36 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
   // --- Okna ---
   const [keysOpen, setKeysOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
-  // --- Wczytanie projektu z localStorage ---
-  useEffect(() => {
-    const proj = getProject(id);
-    if (!proj) {
-      // localStorage jest dostępny dopiero po montażu
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setNotFound(true);
-      return;
-    }
+  // --- Wczytanie, autozapis i współpraca na żywo ---
+  /** Zmiana z zewnątrz (inna osoba, połączenie zmian): historia cofania też ją dostaje, żeby Ctrl Z jej nie zjadł. */
+  const applyRemote = (next: PlacedItem[]) => {
+    const cur = placedItemsRef.current;
+    // Ktoś inny usunął co najmniej połowę planu: właściciel dowiaduje się od razu, jak to odkręcić
+    if (!ws && project && cur.length >= 10 && next.length <= cur.length / 2) addNotification(p.sync.bigRemoteDelete, 'error');
+    setPast(v => v.map(snap => mergeItems(cur, snap, next)));
+    setFuture(v => v.map(snap => mergeItems(cur, snap, next)));
+    placedItemsRef.current = next;
+    setPlacedItems(next);
+  };
+  const loadItems = (proj: Project): PlacedItem[] => {
     // Dawny tryb skybase (z usuniętego widoku 3D) opuszczał świat pod bazą: elementy dostają swoją prawdziwą wysokość
-    if (proj.scene?.mode === 'sky') {
-      const lift = proj.scene.skyHeight / LEVEL_HEIGHT;
-      const items = proj.items.map(i => ({ ...i, floor: roundLevel((i.floor || 0) + lift) }));
-      const scene = { ...proj.scene, mode: 'ground' as const };
-      updateProject(id, { items, scene });
-      Object.assign(proj, { items, scene });
-    }
-    setProject(proj);
-    setPlacedItems(proj.items);
-    lastSavedRef.current = JSON.stringify(proj.items);
-  }, [id]);
+    if (proj.scene?.mode !== 'sky') return proj.items;
+    const lift = proj.scene.skyHeight / LEVEL_HEIGHT;
+    const items = proj.items.map(i => ({ ...i, floor: roundLevel((i.floor || 0) + lift) }));
+    updateProject(id, { items, scene: { ...proj.scene, mode: 'ground' } });
+    return items;
+  };
+  const { project, notFound, pending, sync, guest, readOnly, rename: renameProject, refresh } = useProjectSync({
+    id,
+    ws,
+    items: placedItems,
+    applyRemote,
+    onLoad: loadItems,
+    onBlocked: () => addNotification(p.sync.viewOnlyBlocked, 'error'),
+    busy: !!(dragState || selectionBox || fillBox || shapeOp || brushCount !== null),
+  });
 
   // Starsze projekty: po wczytaniu rekwizytów drzwi na wysokość jak w grze, rekwizyty spoza katalogu znikają
   useEffect(() => {
@@ -289,26 +305,6 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
       alive = false;
     };
   }, [project]);
-
-  // Autozapis (debounce)
-  useEffect(() => {
-    if (!project) return;
-    const dataStr = JSON.stringify(placedItems);
-    if (dataStr === lastSavedRef.current) return;
-    setPending(true);
-    const timeout = setTimeout(() => {
-      updateProject(id, { items: placedItems });
-      lastSavedRef.current = dataStr;
-      setPending(false);
-    }, 400);
-    return () => clearTimeout(timeout);
-  }, [placedItems, project, id]);
-
-  const renameProject = (name: string) => {
-    if (!project || !name.trim() || name === project.name) return;
-    updateProject(id, { name: name.trim() });
-    setProject({ ...project, name: name.trim() });
-  };
 
   /**
    * Poziom planu: najniższy poziom z elementami (stare projekty z 3D mają poziomy wyżej, np. 9 dla skybase'a).
@@ -812,8 +808,8 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
   if (notFound) {
     return (
       <div className={styles.missing}>
-        <h1>{p.notFoundTitle}</h1>
-        <p>{p.notFoundText}</p>
+        <h1>{guest ? p.sync.missingTitle : p.notFoundTitle}</h1>
+        <p>{guest ? (sync === 'denied' ? p.sync.revokedText : p.sync.missingText) : p.notFoundText}</p>
         <Link href="/builder" className="btn btn-primary">{t.common.myProjects}</Link>
       </div>
     );
@@ -1056,6 +1052,7 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
           key={project?.name ?? ''}
           className={s.name}
           defaultValue={project?.name ?? ''}
+          readOnly={readOnly}
           aria-label={p.name}
           spellCheck={false}
           onBlur={e => renameProject(e.currentTarget.value)}
@@ -1066,18 +1063,36 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
             }
           }}
         />
-        <span className={s.status} aria-live="polite">{project ? (pending ? p.saving : p.saved) : p.loading}</span>
+        <span className={s.status} data-sync={sync} aria-live="polite" title={sync === 'live' ? p.sync.liveTip : undefined}>
+          {!project
+            ? p.loading
+            : sync === 'denied'
+            ? p.sync.revoked
+            : sync === 'offline'
+            ? p.sync.offline
+            : readOnly
+            ? p.sync.viewOnly
+            : pending
+            ? p.saving
+            : sync === 'live'
+            ? p.sync.live
+            : p.saved}
+        </span>
       </div>
 
       {/* Prawy górny róg */}
       <div className={`${s.pane} ${s.topRight}`} data-guide="menu">
-        <button className={s.iconBtn} onClick={undo} disabled={past.length === 0} aria-label={p.undo} data-tip={p.undo} data-tip-side="below">
-          <ArrowArcLeft size={18} weight="bold" />
-        </button>
-        <button className={s.iconBtn} onClick={redo} disabled={future.length === 0} aria-label={p.redo} data-tip={p.redo} data-tip-side="below">
-          <ArrowArcRight size={18} weight="bold" />
-        </button>
-        <span className={s.sep} />
+        {!readOnly && (
+          <>
+            <button className={s.iconBtn} onClick={undo} disabled={past.length === 0} aria-label={p.undo} data-tip={p.undo} data-tip-side="below">
+              <ArrowArcLeft size={18} weight="bold" />
+            </button>
+            <button className={s.iconBtn} onClick={redo} disabled={future.length === 0} aria-label={p.redo} data-tip={p.redo} data-tip-side="below">
+              <ArrowArcRight size={18} weight="bold" />
+            </button>
+            <span className={s.sep} />
+          </>
+        )}
         <button className={s.btn} onClick={() => setGuideOpen(true)}>
           <Question size={18} weight="bold" />
           <span className={s.helpText}>{p.help}</span>
@@ -1097,6 +1112,12 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
                 <Compass size={17} weight="duotone" />
                 {p.guide}
               </button>
+              {!guest && sync !== 'local' && (
+                <button className={s.menuItem} role="menuitem" onClick={() => { close(); setHistoryOpen(true); }}>
+                  <ClockCounterClockwise size={17} weight="duotone" />
+                  {t.share.historyTitle}
+                </button>
+              )}
               <div className={s.menuSep} />
               <div className={s.menuRow}>
                 {p.language}
@@ -1111,21 +1132,26 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
                 <House size={17} weight="duotone" />
                 {p.home}
               </Link>
-              <div className={s.menuSep} />
-              <button className={s.menuItem} role="menuitem" data-danger onClick={() => { close(); clearPlan(); }}>
-                <Trash size={17} weight="duotone" />
-                {p.clear}
-              </button>
+              {!readOnly && (
+                <>
+                  <div className={s.menuSep} />
+                  <button className={s.menuItem} role="menuitem" data-danger onClick={() => { close(); clearPlan(); }}>
+                    <Trash size={17} weight="duotone" />
+                    {p.clear}
+                  </button>
+                </>
+              )}
             </>
           )}
         </MoreMenu>
       </div>
 
-      <PiecePalette held={mode === 'place' ? held : null} onPick={pickPiece} />
+      {!readOnly && <PiecePalette held={mode === 'place' ? held : null} onPick={pickPiece} />}
 
-      <div className={s.hint} data-tone={hint.tone} data-guide="hint" aria-live="polite">{hint.text}</div>
+      <div className={s.hint} data-tone={readOnly ? 'idle' : hint.tone} data-guide="hint" aria-live="polite">{readOnly ? p.sync.viewOnlyHint : hint.text}</div>
 
       {/* Dół: narzędzia i opcje */}
+      {!readOnly && (
       <div className={`${s.pane} ${s.dock}`} data-guide="tools">
         {tools.map(tl => {
           const label = p.tools[tl.id];
@@ -1148,6 +1174,7 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
         {context && <span className={s.sep} />}
         {context && <div className={s.ctx}>{context}</div>}
       </div>
+      )}
 
       {/* Zoom */}
       <div className={`${s.pane} ${s.zoom}`}>
@@ -1175,6 +1202,7 @@ export default function BuilderPage({ params }: { params: Promise<{ id: string }
           </dl>
         </Modal>
       )}
+      {historyOpen && <HistoryModal id={id} onClose={() => setHistoryOpen(false)} onRestored={refresh} />}
       {guideOpen && <Guide mode="planner" steps={t.guide.planner} onClose={() => setGuideOpen(false)} />}
     </div>
   );

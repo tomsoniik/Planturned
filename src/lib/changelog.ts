@@ -16,6 +16,37 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.26.0',
+    date: '2026-12-11',
+    title: { pl: 'Kody dostępu do baz', en: 'Access codes for your bases' },
+    changes: [
+      {
+        pl: 'Przycisk Udostępnij w Moich projektach generuje kod, który daje dostęp do wszystkich Twoich baz. Bez kont: wystarczy przekazać kod.',
+        en: 'The Share button in My projects generates a code that gives access to all your bases. No accounts: just pass the code on.',
+      },
+      {
+        pl: 'Osoba z kodem edytuje bazy razem z Tobą, na żywo. Zmiany obu osób łączą się klocek po klocku, a Ctrl Z nie cofa cudzych zmian.',
+        en: 'Whoever has the code edits the bases with you, live. Both people’s changes merge piece by piece, and Ctrl Z does not undo someone else’s changes.',
+      },
+      {
+        pl: 'Kod można cofnąć w każdej chwili. Kod od kogoś wpisujesz przyciskiem Mam kod, a jego bazy pojawiają się w sekcji Udostępnione mi.',
+        en: 'You can revoke a code at any time. Enter a code from someone with I have a code, and their bases show up under Shared with me.',
+      },
+      {
+        pl: 'Kod może dawać edycję albo tylko podgląd. W razie wycieku jednym przyciskiem cofasz wszystkie kody.',
+        en: 'A code can allow editing or viewing only. If a code leaks, one button revokes all of them.',
+      },
+      {
+        pl: 'Historia wersji: serwer zapisuje wersję co kilka minut i zawsze przed dużym usunięciem. Właściciel przywraca ją z menu edytora.',
+        en: 'Version history: the server saves a version every few minutes and always before a large deletion. The owner restores it from the editor menu.',
+      },
+      {
+        pl: 'Klucz właściciela pobierzesz jako plik i wczytasz na innym komputerze; po wycieku zmienisz go na nowy. Dziennik bezpieczeństwa pokazuje, kto, kiedy i co zmienił.',
+        en: 'Download the owner key as a file and load it on another computer; change it if it leaks. The security log shows who changed what, and when.',
+      },
+    ],
+  },
+  {
     version: '0.25.1',
     date: '2026-12-10',
     title: { pl: 'Tylko to, co widać z góry', en: 'Only what you see from above' },
